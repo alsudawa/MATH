@@ -11,6 +11,7 @@ interface Props {
   onNavigate: (i: number) => void;
   showAnswers: boolean;
   onToggleAnswers: () => void;
+  onRegenerate: () => void;
   grade: GradeGroup;
   chapter: Chapter;
   cols: number;
@@ -19,7 +20,7 @@ interface Props {
 
 export default function PreviewSection({
   sheets, currentSheet, onNavigate,
-  showAnswers, onToggleAnswers,
+  showAnswers, onToggleAnswers, onRegenerate,
   grade, chapter, cols, sheetCount,
 }: Props) {
   const qrRef = useRef<HTMLDivElement>(null);
@@ -68,6 +69,13 @@ export default function PreviewSection({
 
         {/* 액션 */}
         <div className="flex gap-2 flex-shrink-0">
+          <button
+            onClick={onRegenerate}
+            className="px-3 py-1.5 rounded-lg border-2 border-slate-200 bg-white text-slate-600 font-bold text-sm hover:border-slate-300 transition-all"
+            title="같은 설정으로 새 문제 생성"
+          >
+            새 문제
+          </button>
           <button
             onClick={onToggleAnswers}
             className="px-3 py-1.5 rounded-lg border-2 border-slate-200 bg-white text-slate-600 font-bold text-sm hover:border-slate-300 transition-all"

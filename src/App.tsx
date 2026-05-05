@@ -2,12 +2,14 @@ import { useState, useCallback, useEffect } from 'react';
 import { GRADE_DATA, parseWid, buildWid, buildURL, colsForPerPage } from './data';
 import { newSeed, deriveSeeds } from './utils';
 import { generateProblems, Problem, GeneratorOptions } from './generators';
+import { saveToHistory } from './hooks/useLocalHistory';
 import Header from './components/Header';
 import GradeSelector from './components/GradeSelector';
 import ChapterSelector from './components/ChapterSelector';
 import PreviewSection from './components/PreviewSection';
 import PrintArea from './components/PrintArea';
 import AnswersPage from './components/AnswersPage';
+import TimerWidget from './components/TimerWidget';
 
 export interface Sheet {
   wid: string;
@@ -126,6 +128,21 @@ export default function App() {
     return true;
   }, []);
 
+  // 문제지 생성 시 localStorage 이력 저장
+  useEffect(() => {
+    if (sheets.length === 0) return;
+    const parsed = parseWid(sheets[0].wid);
+    if (!parsed) return;
+    const g = GRADE_DATA.find(x => x.code === parsed.gradeCode);
+    if (!g) return;
+    const ch = g.chapters[parsed.chapIdx];
+    saveToHistory({ wid: sheets[0].wid, gradeLabel: g.label, chapterName: ch.name, ts: Date.now() });
+  }, [sheets]);
+
+  const handleRegenerate = useCallback(() => {
+    generate(gradeCode, chapIdx, sheetCount, { difficulty }, true);
+  }, [gradeCode, chapIdx, sheetCount, difficulty, generate]);
+
   const cols = colsForPerPage(chapter.perPage);
 
   if (answersMode && sheets.length > 0) {
@@ -170,6 +187,14 @@ export default function App() {
               <StepLabel num={4} text="몇 장 출력할까요?" color={grade.color} />
               <SheetCountControl count={sheetCount} onChange={handleChangeCount} color={grade.color} />
             </section>
+
+            <section className="flex flex-col gap-3">
+              <div className="flex items-center gap-3">
+                <span className="text-sm font-bold text-slate-400">⏱ 학습 타이머</span>
+                <span className="flex-1 h-px bg-slate-200" />
+              </div>
+              <TimerWidget color={grade.color} />
+            </section>
           </div>
 
           {/* 오른쪽: 프리뷰 (wide 화면에서 sticky) */}
@@ -181,6 +206,7 @@ export default function App() {
                 onNavigate={setCurrentSheet}
                 showAnswers={showAnswers}
                 onToggleAnswers={() => setShowAnswers(v => !v)}
+                onRegenerate={handleRegenerate}
                 grade={grade}
                 chapter={chapter}
                 cols={cols}
@@ -209,7 +235,14 @@ function SheetCountControl({ count, onChange }: { count: number; onChange: (n: n
         >
           −
         </button>
-        <span className="w-10 text-center text-lg font-bold text-slate-800 tabular-nums">{count}</span>
+        <input
+          type="number"
+          min={1}
+          max={35}
+          value={count}
+          onChange={e => onChange(Math.max(1, Math.min(35, parseInt(e.target.value) || 1)))}
+          className="w-10 text-center text-lg font-bold text-slate-800 bg-transparent focus:outline-none tabular-nums"
+        />
         <button
           onClick={() => onChange(count + 1)}
           disabled={count >= 35}
