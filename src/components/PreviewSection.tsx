@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Sheet } from '../App';
 import { GradeGroup, Chapter, buildAnswerURL } from '../data';
 import { renderDisplay, renderWithAnswer } from '../utils';
+import Timer from './Timer';
 
 declare const QRCode: new (el: HTMLElement, opts: object) => void;
 
@@ -36,6 +37,9 @@ export default function PreviewSection({
   }, [sheet.wid]);
 
   const gridCls = `grid gap-0 ${cols === 2 ? 'grid-cols-2' : cols === 3 ? 'grid-cols-3' : 'grid-cols-4'}`;
+
+  // resetSignal changes whenever the sheet set is regenerated
+  const resetSignal = `${sheets[0]?.seed ?? ''}-${sheets.length}`;
 
   return (
     <section className="flex flex-col gap-4">
@@ -82,6 +86,11 @@ export default function PreviewSection({
             🖨️ 인쇄
           </button>
         </div>
+      </div>
+
+      {/* 타이머 바 */}
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-100 px-5 py-3">
+        <Timer color={grade.color} resetSignal={resetSignal} />
       </div>
 
       {/* 문제 카드 */}

@@ -1487,10 +1487,21 @@ export function generateProblems(
   perPage: number,
   options?: GeneratorOptions
 ): Problem[] {
+  const rng = new SeededRandom(seed);
+
+  // 전체 혼합 모드: 해당 학년의 모든 챕터에서 랜덤으로 출제
+  if (chapId === '00') {
+    const gradeKeys = Object.keys(GENERATORS).filter(k => k.startsWith(`${gradeCode}-`));
+    if (gradeKeys.length === 0) return [];
+    return Array.from({ length: perPage }, () => {
+      const key = gradeKeys[rng.int(0, gradeKeys.length - 1)];
+      return GENERATORS[key](rng, options);
+    });
+  }
+
   const key = `${gradeCode}-${chapId}`;
   const gen = GENERATORS[key];
   if (!gen) return [];
-  const rng = new SeededRandom(seed);
   return Array.from({ length: perPage }, () => gen(rng, options));
 }
 

@@ -2,17 +2,29 @@ import { useState, useCallback, useEffect } from 'react';
 import { GRADE_DATA, parseWid, buildWid, buildURL, colsForPerPage } from './data';
 import { newSeed, deriveSeeds } from './utils';
 import { generateProblems, Problem, GeneratorOptions } from './generators';
-import Header from './components/Header';
+import Header, { RecentEntry } from './components/Header';
 import GradeSelector from './components/GradeSelector';
 import ChapterSelector from './components/ChapterSelector';
 import PreviewSection from './components/PreviewSection';
 import PrintArea from './components/PrintArea';
 import AnswersPage from './components/AnswersPage';
 
+const RECENT_KEY = 'math-recent-wids';
+const GROUP_KEY = 'math-group-name';
+const MAX_RECENT = 6;
+
 export interface Sheet {
   wid: string;
   seed: string;
   problems: Problem[];
+}
+
+function loadRecent(): RecentEntry[] {
+  try { return JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]'); } catch { return []; }
+}
+
+function saveRecent(entries: RecentEntry[]) {
+  localStorage.setItem(RECENT_KEY, JSON.stringify(entries));
 }
 
 export default function App() {
@@ -24,11 +36,21 @@ export default function App() {
   const [currentSheet, setCurrentSheet] = useState(0);
   const [showAnswers, setShowAnswers] = useState(false);
   const [answersMode, setAnswersMode] = useState(false);
+  const [recentWids, setRecentWids] = useState<RecentEntry[]>(loadRecent);
+  const [groupName, setGroupName] = useState<string>(() => localStorage.getItem(GROUP_KEY) ?? '');
 
   const grade = GRADE_DATA.find(g => g.code === gradeCode) ?? GRADE_DATA[0];
   const chapter = grade.chapters[chapIdx] ?? grade.chapters[0];
 
-  // 문제 생성 (explicit params → stale closure 없음)
+  const addToRecent = useCallback((wid: string, gradeLabel: string, chapterName: string) => {
+    const label = `${gradeLabel} · ${chapterName}`;
+    setRecentWids(prev => {
+      const next = [{ wid, label }, ...prev.filter(e => e.wid !== wid)].slice(0, MAX_RECENT);
+      saveRecent(next);
+      return next;
+    });
+  }, []);
+
   const generate = useCallback((gCode: string, chIdx: number, count: number, opts?: GeneratorOptions, scroll = false) => {
     const g = GRADE_DATA.find(x => x.code === gCode) ?? GRADE_DATA[0];
     const ch = g.chapters[chIdx] ?? g.chapters[0];
@@ -43,12 +65,13 @@ export default function App() {
     setCurrentSheet(0);
     setShowAnswers(false);
     history.replaceState(null, '', buildURL(newSheets[0].wid, count));
+    addToRecent(newSheets[0].wid, g.label, ch.name);
     if (scroll) {
       setTimeout(() => {
         document.getElementById('preview-section')?.scrollIntoView({ behavior: 'smooth' });
       }, 50);
     }
-  }, []);
+  }, [addToRecent]);
 
   // 초기 로드: URL WID 복원 or 기본값으로 자동 생성
   useEffect(() => {
@@ -73,6 +96,7 @@ export default function App() {
       setSheetCount(n);
       setSheets(newSheets);
       setAnswersMode(isAnswers);
+      addToRecent(newSheets[0].wid, g.label, ch.name);
     } else {
       generate('E2', 0, 1);
     }
@@ -120,10 +144,16 @@ export default function App() {
     setShowAnswers(false);
     setAnswersMode(false);
     history.replaceState(null, '', buildURL(newSheet.wid, 1));
+    addToRecent(newSheet.wid, g.label, ch.name);
     setTimeout(() => {
       document.getElementById('preview-section')?.scrollIntoView({ behavior: 'smooth' });
     }, 50);
     return true;
+  }, [addToRecent]);
+
+  const handleGroupNameChange = useCallback((name: string) => {
+    setGroupName(name);
+    localStorage.setItem(GROUP_KEY, name);
   }, []);
 
   const cols = colsForPerPage(chapter.perPage);
@@ -132,14 +162,14 @@ export default function App() {
     return (
       <div className="min-h-screen bg-slate-50">
         <AnswersPage sheets={sheets} grade={grade} chapter={chapter} />
-        <PrintArea sheets={sheets} grade={grade} chapter={chapter} cols={cols} />
+        <PrintArea sheets={sheets} grade={grade} chapter={chapter} cols={cols} groupName={groupName} />
       </div>
     );
   }
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <Header gradeColor={grade.color} onWidNavigate={handleWidNavigate} />
+      <Header gradeColor={grade.color} onWidNavigate={handleWidNavigate} recentWids={recentWids} />
 
       <main className="max-w-7xl mx-auto px-4 py-10">
         <div className="flex flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-8 lg:items-start">
@@ -170,6 +200,11 @@ export default function App() {
               <StepLabel num={4} text="몇 장 출력할까요?" color={grade.color} />
               <SheetCountControl count={sheetCount} onChange={handleChangeCount} color={grade.color} />
             </section>
+
+            <section className="flex flex-col gap-5">
+              <StepLabel num={5} text="반/그룹명 (선택)" color={grade.color} />
+              <GroupNameInput value={groupName} onChange={handleGroupNameChange} color={grade.color} />
+            </section>
           </div>
 
           {/* 오른쪽: 프리뷰 (wide 화면에서 sticky) */}
@@ -192,7 +227,34 @@ export default function App() {
       </main>
 
       {sheets.length > 0 && (
-        <PrintArea sheets={sheets} grade={grade} chapter={chapter} cols={cols} />
+        <PrintArea sheets={sheets} grade={grade} chapter={chapter} cols={cols} groupName={groupName} />
+      )}
+    </div>
+  );
+}
+
+function GroupNameInput({ value, onChange, color }: { value: string; onChange: (v: string) => void; color: string }) {
+  return (
+    <div className="flex items-center gap-2">
+      <input
+        type="text"
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        placeholder="예: 5학년 2반, 수학 보충반 ..."
+        maxLength={30}
+        className="flex-1 bg-white border-2 border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-700 placeholder-slate-300 focus:outline-none transition-colors"
+        style={{ '--focus-color': color } as React.CSSProperties}
+        onFocus={e => (e.target.style.borderColor = color)}
+        onBlur={e => (e.target.style.borderColor = '')}
+      />
+      {value && (
+        <button
+          onClick={() => onChange('')}
+          className="text-slate-400 hover:text-slate-600 transition-colors text-lg px-1"
+          title="지우기"
+        >
+          ×
+        </button>
       )}
     </div>
   );

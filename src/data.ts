@@ -6,6 +6,7 @@ export interface Chapter {
   perPage: number;
   prereqs?: string[];       // 선수학습 챕터 ID (예: ['E1-05', 'E1-06'])
   difficulty?: 1 | 2 | 3;  // 기본 난이도 (1=쉬움, 2=보통, 3=어려움)
+  isMixed?: boolean;        // 전체 혼합 챕터 여부
 }
 
 export interface GradeGroup {
@@ -29,6 +30,7 @@ export const GRADE_DATA: GradeGroup[] = [
   {
     code: 'E1', label: '초1-2', fullLabel: '초등 1~2학년', color: '#FF8F00',
     chapters: [
+      { id: '00', name: '전체 혼합 연습', perPage: 20, isMixed: true },
       { id: '01', name: '덧셈 (9 이내)', perPage: 20 },
       { id: '02', name: '뺄셈 (9 이내)', perPage: 20 },
       { id: '03', name: '덧셈 (두 자리, 받아올림 없음)', perPage: 20 },
@@ -47,6 +49,7 @@ export const GRADE_DATA: GradeGroup[] = [
   {
     code: 'E2', label: '초3-4', fullLabel: '초등 3~4학년', color: '#0288D1',
     chapters: [
+      { id: '00', name: '전체 혼합 연습', perPage: 16, isMixed: true },
       { id: '01', name: '곱셈 구구단 (2~9단)', perPage: 20 },
       { id: '02', name: '나눗셈 기초 (구구단 역산)', perPage: 20 },
       { id: '03', name: '두 자리 × 한 자리', perPage: 16 },
@@ -68,6 +71,7 @@ export const GRADE_DATA: GradeGroup[] = [
   {
     code: 'E3', label: '초5-6', fullLabel: '초등 5~6학년', color: '#7B1FA2',
     chapters: [
+      { id: '00', name: '전체 혼합 연습', perPage: 12, isMixed: true },
       { id: '01', name: '최대공약수 구하기', perPage: 12 },
       { id: '02', name: '최소공배수 구하기', perPage: 12 },
       { id: '03', name: '약분과 통분', perPage: 12 },
@@ -89,6 +93,7 @@ export const GRADE_DATA: GradeGroup[] = [
   {
     code: 'M1', label: '중1', fullLabel: '중학교 1학년', color: '#1565C0',
     chapters: [
+      { id: '00', name: '전체 혼합 연습', perPage: 12, isMixed: true },
       { id: '01', name: '소인수분해', perPage: 12 },
       { id: '02', name: '정수의 사칙연산 (음수 포함)', perPage: 16 },
       { id: '03', name: '유리수의 사칙연산', perPage: 12 },
@@ -106,6 +111,7 @@ export const GRADE_DATA: GradeGroup[] = [
   {
     code: 'M2', label: '중2', fullLabel: '중학교 2학년', color: '#00695C',
     chapters: [
+      { id: '00', name: '전체 혼합 연습', perPage: 10, isMixed: true },
       { id: '01', name: '유리수와 순환소수', perPage: 10 },
       { id: '02', name: '지수법칙 (단항식)', perPage: 16 },
       { id: '03', name: '단항식·다항식의 계산', perPage: 10 },
@@ -120,6 +126,7 @@ export const GRADE_DATA: GradeGroup[] = [
   {
     code: 'M3', label: '중3', fullLabel: '중학교 3학년', color: '#B71C1C',
     chapters: [
+      { id: '00', name: '전체 혼합 연습', perPage: 8, isMixed: true },
       { id: '01', name: '제곱근 계산 (근호 포함 식)', perPage: 10 },
       { id: '02', name: '다항식 곱셈 (곱셈공식)', perPage: 8 },
       { id: '03', name: '인수분해', perPage: 8 },
