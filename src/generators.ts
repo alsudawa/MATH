@@ -232,6 +232,13 @@ export const GENERATORS: Record<string, Generator> = {
     return { display: `${table} × ${n} = %%BLANK%%`, answer: String(table * n) };
   },
 
+  'E1-14': (rng) => {
+    // 곱셈 기초 (8단·9단)
+    const table = rng.int(0, 1) === 0 ? 8 : 9;
+    const n = rng.int(1, 9);
+    return { display: `${table} × ${n} = %%BLANK%%`, answer: String(table * n) };
+  },
+
   // ===== E2 (초등 3~4학년) =====
 
   'E2-01': (rng) => {
@@ -1252,6 +1259,31 @@ export const GENERATORS: Record<string, Generator> = {
     };
   },
 
+  'M2-10': (rng) => {
+    // 일차함수: y = ax + b 에서 x값 대입해 y 계산 or 두 점으로 기울기 구하기
+    const a = nonZeroInt(rng, -4, 4);
+    const b = nonZeroInt(rng, -8, 8);
+    const type = rng.int(0, 1);
+    if (type === 0) {
+      // y = ax + b, x 값 주고 y 계산
+      const x = nonZeroInt(rng, -5, 5);
+      const y = a * x + b;
+      return {
+        display: `y = ${coefXStr(a)} ${signStr(b)}에서 x = ${fmtN(x)}일 때,&nbsp; y = %%BLANK%%`,
+        answer: fmtN(y),
+      };
+    } else {
+      // 두 점 주고 기울기(= a) 구하기
+      let x1: number, x2: number;
+      do { x1 = rng.int(-5, 4); x2 = rng.int(-4, 5); } while (x1 === x2);
+      const y1 = a * x1 + b, y2 = a * x2 + b;
+      return {
+        display: `두 점 (${fmtN(x1)}, ${fmtN(y1)}), (${fmtN(x2)}, ${fmtN(y2)})를 지나는 직선의 기울기 = %%BLANK%%`,
+        answer: fmtN(a),
+      };
+    }
+  },
+
   // ===== M3 (중학교 3학년) =====
 
   'M3-01': (rng) => {
@@ -1474,6 +1506,32 @@ export const GENERATORS: Record<string, Generator> = {
       display: `x²${bStr}${cStr}을 완전제곱식으로&nbsp; (x${pStr})²${qStr} = %%BLANK%%`,
       answer: `(x${pStr})²${qStr}`,
     };
+  },
+
+  'M3-10': (rng) => {
+    // 이차함수 표준형: y = a(x-p)² + q 에서 꼭짓점 좌표 또는 축 방정식 구하기
+    const a = nonZeroInt(rng, -3, 3);
+    const p = nonZeroInt(rng, -5, 5);
+    const q = nonZeroInt(rng, -8, 8);
+    const type = rng.int(0, 1);
+
+    // display: y = a(x − p)² + q  (부호에 맞게 ±)
+    const aStr = a === 1 ? '' : a === -1 ? '−' : `${fmtN(a)}`;
+    const pSign = p > 0 ? `− ${p}` : `+ ${Math.abs(p)}`;
+    const qSign = q > 0 ? `+ ${q}` : `− ${Math.abs(q)}`;
+    const funcStr = `y = ${aStr}(x ${pSign})² ${qSign}`;
+
+    if (type === 0) {
+      return {
+        display: `${funcStr}의 꼭짓점 좌표 = %%BLANK%%`,
+        answer: `(${fmtN(p)}, ${fmtN(q)})`,
+      };
+    } else {
+      return {
+        display: `${funcStr}의 축의 방정식 = %%BLANK%%`,
+        answer: `x = ${fmtN(p)}`,
+      };
+    }
   },
 
 };

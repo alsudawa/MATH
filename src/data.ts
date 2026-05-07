@@ -42,6 +42,7 @@ export const GRADE_DATA: GradeGroup[] = [
       { id: '11', name: '곱셈 기초 (3단·4단)', perPage: 20 },
       { id: '12', name: '10의 보수 만들기', perPage: 20 },
       { id: '13', name: '곱셈 기초 (6단·7단)', perPage: 20 },
+      { id: '14', name: '곱셈 기초 (8단·9단)', perPage: 20 },
     ],
   },
   {
@@ -115,6 +116,7 @@ export const GRADE_DATA: GradeGroup[] = [
       { id: '07', name: '다항식 곱셈 (분배법칙)', perPage: 10 },
       { id: '08', name: '다항식 나눗셈', perPage: 10 },
       { id: '09', name: '연립부등식', perPage: 8 },
+      { id: '10', name: '일차함수 기울기·함숫값', perPage: 10 },
     ],
   },
   {
@@ -129,6 +131,7 @@ export const GRADE_DATA: GradeGroup[] = [
       { id: '07', name: '근의 공식', perPage: 8 },
       { id: '08', name: '근과 계수의 관계', perPage: 10 },
       { id: '09', name: '완전제곱식 변형', perPage: 8 },
+      { id: '10', name: '이차함수 표준형 (꼭짓점·축)', perPage: 10 },
     ],
   },
 ];
