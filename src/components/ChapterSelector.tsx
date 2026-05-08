@@ -38,14 +38,18 @@ export default function ChapterSelector({ chapters, selected, onSelect, color }:
             </span>
 
             {/* 챕터명 */}
-            <span className={`text-sm font-semibold leading-snug ${active ? 'text-white' : ''}`}>
+            <span className={`text-sm font-semibold leading-snug flex-1 ${active ? 'text-white' : ''}`}>
               {ch.name}
             </span>
 
-            {/* 선택 체크 */}
-            {active && (
-              <span className="ml-auto text-white/80 text-lg flex-shrink-0">✓</span>
-            )}
+            {/* 문제 수 뱃지 */}
+            <span
+              className={`text-[11px] font-bold flex-shrink-0 px-1.5 py-0.5 rounded-md ${
+                active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-400'
+              }`}
+            >
+              {ch.perPage}문제
+            </span>
           </button>
         );
       })}

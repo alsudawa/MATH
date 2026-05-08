@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Sheet } from '../App';
 import { GradeGroup, Chapter, buildAnswerURL } from '../data';
 import { renderDisplay, renderWithAnswer } from '../utils';
+import Timer from './Timer';
 
 declare const QRCode: new (el: HTMLElement, opts: object) => void;
 
@@ -15,12 +16,13 @@ interface Props {
   chapter: Chapter;
   cols: number;
   sheetCount: number;
+  onRegenerate: () => void;
 }
 
 export default function PreviewSection({
   sheets, currentSheet, onNavigate,
   showAnswers, onToggleAnswers,
-  grade, chapter, cols, sheetCount,
+  grade, chapter, cols, sheetCount, onRegenerate,
 }: Props) {
   const qrRef = useRef<HTMLDivElement>(null);
   const sheet = sheets[currentSheet];
@@ -40,7 +42,7 @@ export default function PreviewSection({
   return (
     <section className="flex flex-col gap-4">
       {/* 툴바 */}
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-100 px-5 py-3 flex items-center gap-3 flex-wrap">
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-100 px-4 py-3 flex items-center gap-3 flex-wrap">
         {/* 페이지 내비 */}
         <div className="flex items-center gap-2 flex-shrink-0">
           <button
@@ -64,10 +66,20 @@ export default function PreviewSection({
           </button>
         </div>
 
+        {/* 타이머 */}
+        <Timer color={grade.color} />
+
         <div className="flex-1" />
 
         {/* 액션 */}
-        <div className="flex gap-2 flex-shrink-0">
+        <div className="flex gap-2 flex-shrink-0 flex-wrap">
+          <button
+            onClick={onRegenerate}
+            className="px-3 py-1.5 rounded-lg border-2 border-slate-200 bg-white text-slate-600 font-bold text-sm hover:border-slate-300 transition-all"
+            title="같은 설정으로 새 문제 생성"
+          >
+            🔄 새 문제
+          </button>
           <button
             onClick={onToggleAnswers}
             className="px-3 py-1.5 rounded-lg border-2 border-slate-200 bg-white text-slate-600 font-bold text-sm hover:border-slate-300 transition-all"

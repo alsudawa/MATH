@@ -101,6 +101,10 @@ export default function App() {
     generate(gradeCode, chapIdx, sheetCount, { difficulty: d });
   }, [gradeCode, chapIdx, sheetCount, generate]);
 
+  const handleRegenerate = useCallback(() => {
+    generate(gradeCode, chapIdx, sheetCount, { difficulty }, true);
+  }, [gradeCode, chapIdx, sheetCount, difficulty, generate]);
+
   const handleWidNavigate = useCallback((wid: string): boolean => {
     const parsed = parseWid(wid);
     if (!parsed) return false;
@@ -185,6 +189,7 @@ export default function App() {
                 chapter={chapter}
                 cols={cols}
                 sheetCount={sheetCount}
+                onRegenerate={handleRegenerate}
               />
             </div>
           )}

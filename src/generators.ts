@@ -246,9 +246,14 @@ export const GENERATORS: Record<string, Generator> = {
     return { display: `${a * b} ÷ ${a} = %%BLANK%%`, answer: String(b) };
   },
 
-  'E2-03': (rng) => {
-    const a = rng.int(11, 99);
-    const b = rng.int(2, 9);
+  'E2-03': (rng, opts) => {
+    const d = opts?.difficulty ?? 2;
+    const aMin = d === 1 ? 11 : d === 2 ? 11 : 50;
+    const aMax = d === 1 ? 39 : d === 2 ? 99 : 99;
+    const bMin = d === 1 ? 2 : d === 2 ? 2 : 6;
+    const bMax = d === 1 ? 4 : d === 2 ? 9 : 9;
+    const a = rng.int(aMin, aMax);
+    const b = rng.int(bMin, bMax);
     return { display: `${a} × ${b} = %%BLANK%%`, answer: String(a * b) };
   },
 
@@ -258,10 +263,14 @@ export const GENERATORS: Record<string, Generator> = {
     return { display: `${a} × ${b} = %%BLANK%%`, answer: String(a * b) };
   },
 
-  'E2-05': (rng) => {
+  'E2-05': (rng, opts) => {
     // 세 자리 ÷ 한 자리, 나머지 0
-    const b = rng.int(2, 9);
-    const q = rng.int(Math.ceil(100 / b), Math.floor(999 / b));
+    const d = opts?.difficulty ?? 2;
+    const bMin = d === 1 ? 2 : d === 2 ? 2 : 6;
+    const bMax = d === 1 ? 4 : d === 2 ? 9 : 9;
+    const qMax = d === 1 ? 50 : Math.floor(999 / bMin);
+    const b = rng.int(bMin, bMax);
+    const q = rng.int(Math.ceil(100 / b), Math.min(Math.floor(999 / b), qMax));
     return { display: `${b * q} ÷ ${b} = %%BLANK%%`, answer: String(q) };
   },
 
@@ -283,9 +292,12 @@ export const GENERATORS: Record<string, Generator> = {
     return { display: `${b * q} ÷ ${b} = %%BLANK%%`, answer: String(q) };
   },
 
-  'E2-08': (rng) => {
+  'E2-08': (rng, opts) => {
     // 분수 덧뺄셈 같은 분모
-    const d = rng.int(3, 12);
+    const diff = opts?.difficulty ?? 2;
+    const dMin = diff === 1 ? 3 : diff === 2 ? 3 : 7;
+    const dMax = diff === 1 ? 6 : diff === 2 ? 12 : 15;
+    const d = rng.int(dMin, dMax);
     if (rng.int(0, 1) === 0) {
       const a = rng.int(1, d - 1);
       const b = rng.int(1, d - a);
@@ -303,19 +315,24 @@ export const GENERATORS: Record<string, Generator> = {
     }
   },
 
-  'E2-09': (rng) => {
-    const a = rng.int(11, 99) / 10;
-    const b = rng.int(11, 99) / 10;
+  'E2-09': (rng, opts) => {
+    const d = opts?.difficulty ?? 2;
+    // d=1: 소수 첫째 자리, 합이 10 미만 / d=3: 합이 10 넘는 경우 포함
+    const aMin = d === 1 ? 11 : 11;
+    const aMax = d === 1 ? 49 : 99;
+    const bMax = d === 1 ? 49 : 99;
+    const a = rng.int(aMin, aMax) / 10;
+    const b = rng.int(11, bMax) / 10;
     if (rng.int(0, 1) === 0) {
       return {
         display: `${a.toFixed(1)} + ${b.toFixed(1)} = %%BLANK%%`,
-        answer: (a + b).toFixed(1),
+        answer: (Math.round((a + b) * 10) / 10).toFixed(1),
       };
     } else {
       const [big, small] = a >= b ? [a, b] : [b, a];
       return {
         display: `${big.toFixed(1)} − ${small.toFixed(1)} = %%BLANK%%`,
-        answer: (big - small).toFixed(1),
+        answer: (Math.round((big - small) * 10) / 10).toFixed(1),
       };
     }
   },
@@ -422,18 +439,22 @@ export const GENERATORS: Record<string, Generator> = {
 
   // ===== E3 (초등 5~6학년) =====
 
-  'E3-01': (rng) => {
+  'E3-01': (rng, opts) => {
+    const d = opts?.difficulty ?? 2;
+    const max = d === 1 ? 20 : d === 2 ? 50 : 100;
     let a: number, b: number;
     do {
-      a = rng.int(2, 50);
-      b = rng.int(2, 50);
-    } while (a === b || gcd(a, b) === 1); // avoid trivial: identical or coprime
+      a = rng.int(2, max);
+      b = rng.int(2, max);
+    } while (a === b || gcd(a, b) === 1);
     return { display: `${a}와 ${b}의 최대공약수 = %%BLANK%%`, answer: String(gcd(a, b)) };
   },
 
-  'E3-02': (rng) => {
-    const a = rng.int(2, 20);
-    const b = rng.int(2, 20);
+  'E3-02': (rng, opts) => {
+    const d = opts?.difficulty ?? 2;
+    const max = d === 1 ? 12 : d === 2 ? 20 : 30;
+    const a = rng.int(2, max);
+    const b = rng.int(2, max);
     return { display: `${a}와 ${b}의 최소공배수 = %%BLANK%%`, answer: String(lcm(a, b)) };
   },
 
@@ -738,15 +759,20 @@ export const GENERATORS: Record<string, Generator> = {
 
   // ===== M1 (중학교 1학년) =====
 
-  'M1-01': (rng) => {
-    // 소인수분해: 2~3개 소수의 곱, 결과 < 500
+  'M1-01': (rng, opts) => {
+    // 소인수분해: 소수의 곱, 난이도에 따라 인수 개수와 범위 조정
+    const d = opts?.difficulty ?? 2;
     const primes = [2, 3, 5, 7, 11, 13];
+    const primeRange = d === 1 ? 3 : d === 2 ? 5 : 5; // 사용할 소수 인덱스 상한
+    const countMin = d === 1 ? 2 : 2;
+    const countMax = d === 1 ? 2 : d === 2 ? 3 : 4;
+    const limit = d === 1 ? 100 : 499;
     let n: number, factors: number[];
     do {
-      const count = rng.int(2, 3);
-      factors = Array.from({ length: count }, () => primes[rng.int(0, 5)]);
+      const count = rng.int(countMin, countMax);
+      factors = Array.from({ length: count }, () => primes[rng.int(0, primeRange)]);
       n = factors.reduce((a, b) => a * b, 1);
-    } while (n > 499 || n < 4);
+    } while (n > limit || n < 4);
     const factorMap: Record<number, number> = {};
     factors.forEach(p => { factorMap[p] = (factorMap[p] ?? 0) + 1; });
     const answerStr = Object.entries(factorMap)
@@ -805,14 +831,19 @@ export const GENERATORS: Record<string, Generator> = {
     };
   },
 
-  'M1-04': (rng) => {
+  'M1-04': (rng, opts) => {
     // 일차식 동류항 정리: ax + b + cx + d (trivial 0 결과 제외)
+    const diff = opts?.difficulty ?? 2;
+    const coefMax = diff === 1 ? 4 : 7;
+    const constMax = diff === 1 ? 6 : 10;
+    // d=1: 양수 계수만, d=3: 음수 계수 포함
+    const signed = diff !== 1;
     let a: number, b: number, c: number, d: number, rc: number, rk: number;
     do {
-      a = nonZeroInt(rng, -7, 7);
-      b = nonZeroInt(rng, -10, 10);
-      c = nonZeroInt(rng, -7, 7);
-      d = nonZeroInt(rng, -10, 10);
+      a = signed ? nonZeroInt(rng, -coefMax, coefMax) : rng.int(1, coefMax);
+      b = signed ? nonZeroInt(rng, -constMax, constMax) : rng.int(1, constMax);
+      c = signed ? nonZeroInt(rng, -coefMax, coefMax) : rng.int(1, coefMax);
+      d = signed ? nonZeroInt(rng, -constMax, constMax) : rng.int(1, constMax);
       rc = a + c; rk = b + d;
     } while (rc === 0 && rk === 0);
 
