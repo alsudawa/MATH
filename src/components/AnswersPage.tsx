@@ -34,11 +34,24 @@ export default function AnswersPage({ sheets, grade, chapter }: Props) {
           </div>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => window.print()}
+              onClick={() => {
+                document.body.classList.remove('answers-print');
+                window.print();
+              }}
               className="px-4 py-2 rounded-lg text-white text-sm font-bold transition-all hover:opacity-90 flex items-center gap-1.5"
               style={{ background: grade.color }}
             >
               🖨️ 문제지 인쇄
+            </button>
+            <button
+              onClick={() => {
+                document.body.classList.add('answers-print');
+                window.print();
+                document.body.classList.remove('answers-print');
+              }}
+              className="px-4 py-2 rounded-lg border-2 border-slate-200 bg-white text-slate-600 text-sm font-bold hover:border-slate-300 transition-all flex items-center gap-1.5"
+            >
+              🖨️ 정답지 인쇄
             </button>
             <a
               href={location.origin + location.pathname}

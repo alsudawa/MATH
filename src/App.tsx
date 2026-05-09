@@ -15,6 +15,23 @@ export interface Sheet {
   problems: Problem[];
 }
 
+interface HistoryEntry {
+  wid: string;
+  gradeCode: string;
+  gradeLabel: string;
+  chapName: string;
+  date: string;
+}
+
+function loadHistory(): HistoryEntry[] {
+  try { return JSON.parse(localStorage.getItem('math-history') ?? '[]'); }
+  catch { return []; }
+}
+
+function saveHistory(entries: HistoryEntry[]): void {
+  localStorage.setItem('math-history', JSON.stringify(entries));
+}
+
 export default function App() {
   const [gradeCode, setGradeCode] = useState('E2');
   const [chapIdx, setChapIdx] = useState(0);
@@ -24,9 +41,18 @@ export default function App() {
   const [currentSheet, setCurrentSheet] = useState(0);
   const [showAnswers, setShowAnswers] = useState(false);
   const [answersMode, setAnswersMode] = useState(false);
+  const [recentHistory, setRecentHistory] = useState<HistoryEntry[]>(loadHistory);
 
   const grade = GRADE_DATA.find(g => g.code === gradeCode) ?? GRADE_DATA[0];
   const chapter = grade.chapters[chapIdx] ?? grade.chapters[0];
+
+  const pushHistory = useCallback((entry: HistoryEntry) => {
+    setRecentHistory(prev => {
+      const next = [entry, ...prev.filter(h => h.wid !== entry.wid)].slice(0, 10);
+      saveHistory(next);
+      return next;
+    });
+  }, []);
 
   // 문제 생성 (explicit params → stale closure 없음)
   const generate = useCallback((gCode: string, chIdx: number, count: number, opts?: GeneratorOptions, scroll = false) => {
@@ -43,12 +69,13 @@ export default function App() {
     setCurrentSheet(0);
     setShowAnswers(false);
     history.replaceState(null, '', buildURL(newSheets[0].wid, count));
+    pushHistory({ wid: newSheets[0].wid, gradeCode: gCode, gradeLabel: g.fullLabel, chapName: ch.name, date: new Date().toISOString() });
     if (scroll) {
       setTimeout(() => {
         document.getElementById('preview-section')?.scrollIntoView({ behavior: 'smooth' });
       }, 50);
     }
-  }, []);
+  }, [pushHistory]);
 
   // 초기 로드: URL WID 복원 or 기본값으로 자동 생성
   useEffect(() => {
@@ -170,6 +197,43 @@ export default function App() {
               <StepLabel num={4} text="몇 장 출력할까요?" color={grade.color} />
               <SheetCountControl count={sheetCount} onChange={handleChangeCount} color={grade.color} />
             </section>
+
+            {/* 최근 기록 */}
+            {recentHistory.length > 0 && (
+              <section className="flex flex-col gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="text-lg font-black text-slate-400">최근 기록</span>
+                  <span className="flex-1 h-px bg-slate-200" />
+                  <button
+                    onClick={() => {
+                      setRecentHistory([]);
+                      localStorage.removeItem('math-history');
+                    }}
+                    className="text-xs text-slate-300 hover:text-slate-500 transition-colors"
+                  >
+                    지우기
+                  </button>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  {recentHistory.slice(0, 8).map(entry => (
+                    <button
+                      key={entry.wid}
+                      onClick={() => handleWidNavigate(entry.wid)}
+                      className="flex items-center gap-3 px-4 py-2.5 bg-white border-2 border-slate-100 rounded-xl
+                        hover:border-slate-300 transition-all text-left group"
+                    >
+                      <div className="flex-1 min-w-0">
+                        <div className="text-xs text-slate-500 truncate">{entry.gradeLabel} · {entry.chapName}</div>
+                        <div className="font-mono text-[11px] text-slate-400 mt-0.5">{entry.wid}</div>
+                      </div>
+                      <div className="text-xs text-slate-300 group-hover:text-slate-400 flex-shrink-0">
+                        {new Date(entry.date).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
 
           {/* 오른쪽: 프리뷰 (wide 화면에서 sticky) */}

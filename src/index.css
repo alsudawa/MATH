@@ -24,8 +24,13 @@
 
 /* ===== 인쇄 ===== */
 @media print {
+  /* 기본 모드: 프리뷰 UI 숨기고 print-root만 표시 */
   header, main { display: none !important; }
   #print-root { display: block !important; }
+  /* 정답지 모드: answers-print-root를 보여주고 나머지 숨김 */
+  body.answers-print header { display: none !important; }
+  body.answers-print main { display: block !important; }
+  body.answers-print #print-root { display: none !important; }
   /* min-h-screen 래퍼가 빈 페이지를 만들지 않도록 */
   .min-h-screen { min-height: 0 !important; }
 
@@ -81,4 +86,7 @@
     overflow-wrap: break-word;
   }
   .print-num { color: #aaa; font-size: 0.75em; margin-right: 3pt; }
+
+  /* 정답지 인쇄 (body.answers-print) */
+  body.answers-print .answers-print-hidden { display: none !important; }
 }

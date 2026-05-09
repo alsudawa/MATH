@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Sheet } from '../App';
 import { GradeGroup, Chapter, buildAnswerURL } from '../data';
 import { renderDisplay, renderWithAnswer } from '../utils';
@@ -64,10 +64,14 @@ export default function PreviewSection({
           </button>
         </div>
 
+        {/* 타이머 */}
+        <Timer />
+
         <div className="flex-1" />
 
         {/* 액션 */}
         <div className="flex gap-2 flex-shrink-0">
+          <CopyLinkButton />
           <button
             onClick={onToggleAnswers}
             className="px-3 py-1.5 rounded-lg border-2 border-slate-200 bg-white text-slate-600 font-bold text-sm hover:border-slate-300 transition-all"
@@ -133,5 +137,70 @@ export default function PreviewSection({
         </div>
       </div>
     </section>
+  );
+}
+
+function CopyLinkButton() {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(location.href).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  };
+
+  return (
+    <button
+      onClick={handleCopy}
+      className="px-3 py-1.5 rounded-lg border-2 transition-all font-bold text-sm"
+      style={copied
+        ? { borderColor: '#86efac', background: '#f0fdf4', color: '#16a34a' }
+        : { borderColor: '#e2e8f0', background: '#fff', color: '#475569' }
+      }
+    >
+      {copied ? '✓ 복사됨' : '🔗 링크'}
+    </button>
+  );
+}
+
+function Timer() {
+  const [seconds, setSeconds] = useState(0);
+  const [running, setRunning] = useState(false);
+
+  useEffect(() => {
+    if (!running) return;
+    const id = setInterval(() => setSeconds(s => s + 1), 1000);
+    return () => clearInterval(id);
+  }, [running]);
+
+  const fmt = (s: number) =>
+    `${Math.floor(s / 60).toString().padStart(2, '0')}:${(s % 60).toString().padStart(2, '0')}`;
+
+  return (
+    <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 flex-shrink-0">
+      <span className="font-mono font-bold text-slate-700 tabular-nums text-sm w-[38px]">
+        {fmt(seconds)}
+      </span>
+      <button
+        onClick={() => setRunning(r => !r)}
+        className="text-[11px] font-bold px-1.5 py-0.5 rounded transition-colors"
+        style={running
+          ? { background: '#fee2e2', color: '#dc2626' }
+          : { background: '#dcfce7', color: '#16a34a' }
+        }
+      >
+        {running ? '정지' : '시작'}
+      </button>
+      {seconds > 0 && (
+        <button
+          onClick={() => { setRunning(false); setSeconds(0); }}
+          className="text-[11px] text-slate-400 hover:text-slate-600 transition-colors font-bold"
+          title="초기화"
+        >
+          ↺
+        </button>
+      )}
+    </div>
   );
 }
