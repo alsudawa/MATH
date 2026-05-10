@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Sheet } from '../App';
+import { Sheet, PrintMeta } from '../App';
 import { GradeGroup, Chapter, buildAnswerURL } from '../data';
 import { renderDisplay } from '../utils';
 
@@ -10,9 +10,10 @@ interface Props {
   grade: GradeGroup;
   chapter: Chapter;
   cols: number;
+  printMeta: PrintMeta;
 }
 
-export default function PrintArea({ sheets, grade, chapter, cols }: Props) {
+export default function PrintArea({ sheets, grade, chapter, cols, printMeta }: Props) {
   useEffect(() => {
     sheets.forEach((sheet, si) => {
       const url = buildAnswerURL(sheet.wid, 1);
@@ -32,7 +33,11 @@ export default function PrintArea({ sheets, grade, chapter, cols }: Props) {
             <div className="print-header-left">
               <h2>수학 연산 연습</h2>
               <p>{grade.fullLabel} · {chapter.name}</p>
-              <p className="print-info-line">날짜: _________________&nbsp;&nbsp; 이름: _________________</p>
+              <p className="print-info-line">
+                날짜: {printMeta.dateStr ? <strong>{printMeta.dateStr}</strong> : '_________________'}
+                &nbsp;&nbsp;
+                이름: {printMeta.studentName ? <strong>{printMeta.studentName}</strong> : '_________________'}
+              </p>
             </div>
             <div className="print-qr-block">
               <div id={`pqr-${si}`} />

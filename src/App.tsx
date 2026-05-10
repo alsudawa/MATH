@@ -15,6 +15,11 @@ export interface Sheet {
   problems: Problem[];
 }
 
+export interface PrintMeta {
+  studentName: string;
+  dateStr: string;
+}
+
 export default function App() {
   const [gradeCode, setGradeCode] = useState('E2');
   const [chapIdx, setChapIdx] = useState(0);
@@ -24,6 +29,7 @@ export default function App() {
   const [currentSheet, setCurrentSheet] = useState(0);
   const [showAnswers, setShowAnswers] = useState(false);
   const [answersMode, setAnswersMode] = useState(false);
+  const [printMeta, setPrintMeta] = useState<PrintMeta>({ studentName: '', dateStr: '' });
 
   const grade = GRADE_DATA.find(g => g.code === gradeCode) ?? GRADE_DATA[0];
   const chapter = grade.chapters[chapIdx] ?? grade.chapters[0];
@@ -101,6 +107,10 @@ export default function App() {
     generate(gradeCode, chapIdx, sheetCount, { difficulty: d });
   }, [gradeCode, chapIdx, sheetCount, generate]);
 
+  const handleRegenerate = useCallback(() => {
+    generate(gradeCode, chapIdx, sheetCount, { difficulty });
+  }, [gradeCode, chapIdx, sheetCount, difficulty, generate]);
+
   const handleWidNavigate = useCallback((wid: string): boolean => {
     const parsed = parseWid(wid);
     if (!parsed) return false;
@@ -132,7 +142,7 @@ export default function App() {
     return (
       <div className="min-h-screen bg-slate-50">
         <AnswersPage sheets={sheets} grade={grade} chapter={chapter} />
-        <PrintArea sheets={sheets} grade={grade} chapter={chapter} cols={cols} />
+        <PrintArea sheets={sheets} grade={grade} chapter={chapter} cols={cols} printMeta={printMeta} />
       </div>
     );
   }
@@ -170,6 +180,11 @@ export default function App() {
               <StepLabel num={4} text="몇 장 출력할까요?" color={grade.color} />
               <SheetCountControl count={sheetCount} onChange={handleChangeCount} color={grade.color} />
             </section>
+
+            <section className="flex flex-col gap-5">
+              <StepLabel num={5} text="학생 정보 (선택)" color={grade.color} />
+              <PrintMetaInput printMeta={printMeta} onChange={setPrintMeta} color={grade.color} />
+            </section>
           </div>
 
           {/* 오른쪽: 프리뷰 (wide 화면에서 sticky) */}
@@ -181,6 +196,7 @@ export default function App() {
                 onNavigate={setCurrentSheet}
                 showAnswers={showAnswers}
                 onToggleAnswers={() => setShowAnswers(v => !v)}
+                onRegenerate={handleRegenerate}
                 grade={grade}
                 chapter={chapter}
                 cols={cols}
@@ -192,7 +208,7 @@ export default function App() {
       </main>
 
       {sheets.length > 0 && (
-        <PrintArea sheets={sheets} grade={grade} chapter={chapter} cols={cols} />
+        <PrintArea sheets={sheets} grade={grade} chapter={chapter} cols={cols} printMeta={printMeta} />
       )}
     </div>
   );
@@ -243,6 +259,33 @@ function DifficultySelector({ difficulty, onChange, color }: { difficulty: 1 | 2
           {labels[d]}
         </button>
       ))}
+    </div>
+  );
+}
+
+function PrintMetaInput({ printMeta, onChange, color }: { printMeta: PrintMeta; onChange: (m: PrintMeta) => void; color: string }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-2">
+        <label className="text-sm font-bold text-slate-500 w-16 flex-shrink-0">이름</label>
+        <input
+          type="text"
+          placeholder="홍길동"
+          value={printMeta.studentName}
+          onChange={e => onChange({ ...printMeta, studentName: e.target.value })}
+          className="flex-1 border-2 border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-700 focus:outline-none focus:border-slate-400 transition-colors"
+          style={{ '--tw-ring-color': color } as React.CSSProperties}
+        />
+      </div>
+      <div className="flex items-center gap-2">
+        <label className="text-sm font-bold text-slate-500 w-16 flex-shrink-0">날짜</label>
+        <input
+          type="date"
+          value={printMeta.dateStr}
+          onChange={e => onChange({ ...printMeta, dateStr: e.target.value })}
+          className="flex-1 border-2 border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-700 focus:outline-none focus:border-slate-400 transition-colors"
+        />
+      </div>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Sheet } from '../App';
 import { GradeGroup, Chapter, buildAnswerURL } from '../data';
 import { renderDisplay, renderWithAnswer } from '../utils';
@@ -11,6 +11,7 @@ interface Props {
   onNavigate: (i: number) => void;
   showAnswers: boolean;
   onToggleAnswers: () => void;
+  onRegenerate: () => void;
   grade: GradeGroup;
   chapter: Chapter;
   cols: number;
@@ -19,11 +20,19 @@ interface Props {
 
 export default function PreviewSection({
   sheets, currentSheet, onNavigate,
-  showAnswers, onToggleAnswers,
+  showAnswers, onToggleAnswers, onRegenerate,
   grade, chapter, cols, sheetCount,
 }: Props) {
   const qrRef = useRef<HTMLDivElement>(null);
   const sheet = sheets[currentSheet];
+  const [copied, setCopied] = useState(false);
+
+  const handleCopyUrl = () => {
+    navigator.clipboard.writeText(location.href).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  };
 
   useEffect(() => {
     if (!qrRef.current) return;
@@ -67,7 +76,22 @@ export default function PreviewSection({
         <div className="flex-1" />
 
         {/* 액션 */}
-        <div className="flex gap-2 flex-shrink-0">
+        <div className="flex gap-2 flex-shrink-0 flex-wrap">
+          <button
+            onClick={onRegenerate}
+            className="px-3 py-1.5 rounded-lg border-2 border-slate-200 bg-white text-slate-600 font-bold text-sm hover:border-slate-300 transition-all"
+            title="같은 설정으로 새 문제 생성"
+          >
+            🔄 새 문제
+          </button>
+          <button
+            onClick={handleCopyUrl}
+            className="px-3 py-1.5 rounded-lg border-2 border-slate-200 bg-white font-bold text-sm transition-all"
+            style={copied ? { borderColor: grade.color, color: grade.color } : { color: '#475569' }}
+            title="현재 문제지 URL 복사"
+          >
+            {copied ? '✓ 복사됨!' : '🔗 공유'}
+          </button>
           <button
             onClick={onToggleAnswers}
             className="px-3 py-1.5 rounded-lg border-2 border-slate-200 bg-white text-slate-600 font-bold text-sm hover:border-slate-300 transition-all"
