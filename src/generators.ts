@@ -1476,6 +1476,337 @@ export const GENERATORS: Record<string, Generator> = {
     };
   },
 
+  // ===== H1 (고등학교 1학년) =====
+
+  'H1-01': (rng) => {
+    // 다항식 고차 전개: (x+a)³, (x−a)³, (x+a)(x²−ax+a²) 등
+    const a = rng.int(1, 5);
+    const type = rng.int(0, 3);
+    if (type === 0) {
+      // (x+a)³ = x³+3ax²+3a²x+a³
+      const c1 = 3 * a, c2 = 3 * a * a, c3 = a * a * a;
+      return {
+        display: `(x + ${a})³ = %%BLANK%%`,
+        answer: `x³ + ${c1}x² + ${c2}x + ${c3}`,
+      };
+    } else if (type === 1) {
+      // (x−a)³ = x³−3ax²+3a²x−a³
+      const c1 = 3 * a, c2 = 3 * a * a, c3 = a * a * a;
+      return {
+        display: `(x − ${a})³ = %%BLANK%%`,
+        answer: `x³ − ${c1}x² + ${c2}x − ${c3}`,
+      };
+    } else if (type === 2) {
+      // (x+a)(x²−ax+a²) = x³+a³
+      return {
+        display: `(x + ${a})(x² − ${a}x + ${a * a}) = %%BLANK%%`,
+        answer: `x³ + ${a * a * a}`,
+      };
+    } else {
+      // (x−a)(x²+ax+a²) = x³−a³
+      return {
+        display: `(x − ${a})(x² + ${a}x + ${a * a}) = %%BLANK%%`,
+        answer: `x³ − ${a * a * a}`,
+      };
+    }
+  },
+
+  'H1-02': (rng) => {
+    // 고차 인수분해
+    const a = rng.int(1, 5);
+    const type = rng.int(0, 3);
+    if (type === 0) {
+      // x³+a³
+      const c1 = 3 * a, c2 = 3 * a * a, c3 = a * a * a;
+      return {
+        display: `x³ + ${c1}x² + ${c2}x + ${c3} = %%BLANK%%`,
+        answer: `(x + ${a})³`,
+      };
+    } else if (type === 1) {
+      // x³−a³
+      const c1 = 3 * a, c2 = 3 * a * a, c3 = a * a * a;
+      return {
+        display: `x³ − ${c1}x² + ${c2}x − ${c3} = %%BLANK%%`,
+        answer: `(x − ${a})³`,
+      };
+    } else if (type === 2) {
+      return {
+        display: `x³ + ${a * a * a} = %%BLANK%%`,
+        answer: `(x + ${a})(x² − ${a}x + ${a * a})`,
+      };
+    } else {
+      return {
+        display: `x³ − ${a * a * a} = %%BLANK%%`,
+        answer: `(x − ${a})(x² + ${a}x + ${a * a})`,
+      };
+    }
+  },
+
+  'H1-03': (rng) => {
+    // 나머지 정리: f(x) = ax³+bx²+cx+d를 (x−k)로 나눴을 때 나머지 = f(k)
+    const a = nonZeroInt(rng, -3, 3);
+    const b = rng.int(-5, 5);
+    const c = rng.int(-5, 5);
+    const d = rng.int(-5, 5);
+    const k = nonZeroInt(rng, -4, 4);
+    const remainder = a * k * k * k + b * k * k + c * k + d;
+    const bStr = b > 0 ? ` + ${b}x²` : b < 0 ? ` − ${Math.abs(b)}x²` : '';
+    const cStr = c > 0 ? ` + ${c}x` : c < 0 ? ` − ${Math.abs(c)}x` : '';
+    const dStr = d > 0 ? ` + ${d}` : d < 0 ? ` − ${Math.abs(d)}` : '';
+    const aStr = a === 1 ? '' : a === -1 ? '−' : (a < 0 ? `−${Math.abs(a)}` : String(a));
+    return {
+      display: `f(x) = ${aStr}x³${bStr}${cStr}${dStr}을 (x ${k > 0 ? '−' : '+'} ${Math.abs(k)})로 나눈 나머지 = %%BLANK%%`,
+      answer: fmtN(remainder),
+    };
+  },
+
+  'H1-04': (rng) => {
+    // 복소수 사칙연산: (a+bi) op (c+di)
+    const a = nonZeroInt(rng, -5, 5), b = nonZeroInt(rng, -5, 5);
+    const c = nonZeroInt(rng, -5, 5), d = nonZeroInt(rng, -5, 5);
+    const op = (['+', '−', '×'] as const)[rng.int(0, 2)];
+    const fmtC = (re: number, im: number) => {
+      const reStr = fmtN(re);
+      const imStr = im > 0 ? ` + ${im}i` : im < 0 ? ` − ${Math.abs(im)}i` : '';
+      return `${reStr}${imStr}`;
+    };
+    const dispA = `(${fmtN(a)} ${b > 0 ? '+' : '−'} ${Math.abs(b)}i)`;
+    const dispB = `(${fmtN(c)} ${d > 0 ? '+' : '−'} ${Math.abs(d)}i)`;
+    let re: number, im: number;
+    if (op === '+') { re = a + c; im = b + d; }
+    else if (op === '−') { re = a - c; im = b - d; }
+    else { re = a * c - b * d; im = a * d + b * c; }
+    return {
+      display: `${dispA} ${op} ${dispB} = %%BLANK%%`,
+      answer: im === 0 ? fmtN(re) : re === 0 ? `${fmtN(im)}i` : fmtC(re, im),
+    };
+  },
+
+  'H1-05': (rng, opts) => {
+    // 이차방정식 판별식: D 계산 및 근의 개수 판별
+    const d = opts?.difficulty ?? 2;
+    const type = rng.int(0, 1);
+    if (type === 0) {
+      // D 값 계산: ax²+bx+c=0의 판별식 D = b²−4ac
+      const a = rng.int(1, 4);
+      const b = nonZeroInt(rng, -8, 8);
+      const c = nonZeroInt(rng, -6, 6);
+      const D = b * b - 4 * a * c;
+      const bStr = b > 0 ? ` + ${b}x` : ` − ${Math.abs(b)}x`;
+      const cStr = c > 0 ? ` + ${c}` : ` − ${Math.abs(c)}`;
+      return {
+        display: `${a === 1 ? '' : a}x²${bStr}${cStr} = 0의 판별식 D = %%BLANK%%`,
+        answer: fmtN(D),
+      };
+    } else {
+      // 근의 개수: D > 0 → 2개, D = 0 → 1개(중근), D < 0 → 없음
+      const cases = [
+        { b: 4, c: 4, label: '1개 (중근)' },   // D=0
+        { b: 2, c: -3, label: '2개' },           // D > 0
+        { b: 1, c: 3, label: '없음' },           // D < 0 (1−12<0)
+      ];
+      const { b, c, label } = cases[d === 1 ? 0 : rng.int(0, 2)];
+      const bStr = b > 0 ? ` + ${b}x` : ` − ${Math.abs(b)}x`;
+      const cStr = c > 0 ? ` + ${c}` : ` − ${Math.abs(c)}`;
+      return {
+        display: `x²${bStr}${cStr} = 0의 실수 근의 개수 = %%BLANK%%`,
+        answer: label,
+      };
+    }
+  },
+
+  'H1-06': (rng) => {
+    // 이차방정식 근의 변환: α, β가 근일 때 새 식의 값
+    const r1 = nonZeroInt(rng, -5, 5), r2 = nonZeroInt(rng, -5, 5);
+    const S = r1 + r2, P = r1 * r2; // 두 근의 합·곱
+    const bCoef = -S, cCoef = P;
+    const bStr = bCoef > 0 ? ` + ${bCoef}x` : bCoef < 0 ? ` − ${Math.abs(bCoef)}x` : '';
+    const cStr = cCoef > 0 ? ` + ${cCoef}` : cCoef < 0 ? ` − ${Math.abs(cCoef)}` : '';
+    const type = rng.int(0, 2);
+    if (type === 0) {
+      // α²+β² = (α+β)²−2αβ
+      return {
+        display: `x²${bStr}${cStr} = 0의 두 근 α, β에 대해&nbsp; α² + β² = %%BLANK%%`,
+        answer: fmtN(S * S - 2 * P),
+      };
+    } else if (type === 1) {
+      // 1/α + 1/β = (α+β)/(αβ) (P≠0 보장)
+      if (P === 0) {
+        return {
+          display: `x²${bStr}${cStr} = 0의 두 근 α, β에 대해&nbsp; α² + β² = %%BLANK%%`,
+          answer: fmtN(S * S - 2 * P),
+        };
+      }
+      return {
+        display: `x²${bStr}${cStr} = 0의 두 근 α, β에 대해&nbsp; ${K('\\dfrac{1}{\\alpha} + \\dfrac{1}{\\beta}')} = %%BLANK%%`,
+        answer: fracHTML(S, P),
+      };
+    } else {
+      // (α−β)² = (α+β)²−4αβ
+      return {
+        display: `x²${bStr}${cStr} = 0의 두 근 α, β에 대해&nbsp; (α − β)² = %%BLANK%%`,
+        answer: fmtN(S * S - 4 * P),
+      };
+    }
+  },
+
+  'H1-07': (rng) => {
+    // 연립이차방정식: x+y=s, xy=p → 두 수 찾기
+    let r1: number, r2: number;
+    do {
+      r1 = nonZeroInt(rng, -5, 5);
+      r2 = nonZeroInt(rng, -5, 5);
+    } while (r1 === r2);
+    const s = r1 + r2, p = r1 * r2;
+    return {
+      display: `x + y = ${fmtN(s)}, xy = ${fmtN(p)}일 때&nbsp; x, y = %%BLANK%%`,
+      answer: `${fmtN(r1)}, ${fmtN(r2)}`,
+    };
+  },
+
+  'H1-08': (rng, opts) => {
+    // 이차부등식: ax²+bx+c > 0 or < 0
+    const d = opts?.difficulty ?? 2;
+    let r1: number, r2: number;
+    do {
+      r1 = rng.int(-6, 6);
+      r2 = rng.int(-6, 6);
+    } while (r1 === r2);
+    const [lo, hi] = r1 < r2 ? [r1, r2] : [r2, r1];
+    const S = -(lo + hi), P = lo * hi;
+    const bStr = S > 0 ? ` + ${S}x` : S < 0 ? ` − ${Math.abs(S)}x` : '';
+    const cStr = P > 0 ? ` + ${P}` : P < 0 ? ` − ${Math.abs(P)}` : '';
+    const gt = rng.int(0, 1) === 0;
+    const op = gt ? '>' : '<';
+    const ans = gt
+      ? (d === 1 ? `x < ${fmtN(lo)} 또는 x > ${fmtN(hi)}` : `x < ${fmtN(lo)} 또는 x > ${fmtN(hi)}`)
+      : `${fmtN(lo)} < x < ${fmtN(hi)}`;
+    return {
+      display: `x²${bStr}${cStr} ${op} 0&nbsp; %%BLANK%%`,
+      answer: ans,
+    };
+  },
+
+  'H1-09': (rng) => {
+    // 절댓값 부등식: |ax + b| < c 또는 > c
+    const a = rng.int(1, 3);
+    const b = rng.int(-5, 5);
+    const c = rng.int(1, 8);
+    const gt = rng.int(0, 1) === 0; // > or <
+    // |ax+b| < c  →  -c < ax+b < c  →  (-c-b)/a < x < (c-b)/a
+    // |ax+b| > c  →  ax+b < -c or ax+b > c
+    const loN = -c - b, hiN = c - b;
+    if (gt) {
+      return {
+        display: `|${a === 1 ? '' : a}x ${b >= 0 ? '+' : '−'} ${Math.abs(b)}| > ${c}&nbsp; %%BLANK%%`,
+        answer: `x < ${fracHTML(loN, a)} 또는 x > ${fracHTML(hiN, a)}`,
+      };
+    } else {
+      return {
+        display: `|${a === 1 ? '' : a}x ${b >= 0 ? '+' : '−'} ${Math.abs(b)}| < ${c}&nbsp; %%BLANK%%`,
+        answer: `${fracHTML(loN, a)} < x < ${fracHTML(hiN, a)}`,
+      };
+    }
+  },
+
+  'H1-10': (rng, opts) => {
+    // 지수법칙 (실수 지수): a^m × a^n, a^m ÷ a^n, (a^m)^n 등
+    const d = opts?.difficulty ?? 2;
+    const type = rng.int(0, d === 3 ? 3 : 2);
+    if (type === 0) {
+      const m = rng.int(1, 4), n = rng.int(1, 4);
+      return {
+        display: `${K(`a^{\\frac{${m}}{${n > 1 ? n : 2}}} \\times a^{\\frac{${n}}{${m > 1 ? m : 2}}}`)} = %%BLANK%%`,
+        answer: K(`a^{\\frac{${m * (m > 1 ? m : 2) + n * (n > 1 ? n : 2)}}{${(n > 1 ? n : 2) * (m > 1 ? m : 2)}}}`),
+      };
+    } else if (type === 1) {
+      const base = [2, 3, 5][rng.int(0, 2)];
+      const exp = rng.int(2, 5);
+      // base^(1/exp) = exp-th root
+      return {
+        display: `${K(`${base}^{\\frac{1}{${exp}}}`)} = %%BLANK%%`,
+        answer: K(`\\sqrt[${exp}]{${base}}`),
+      };
+    } else if (type === 2) {
+      // n승근 표현을 지수로
+      const base = [2, 3, 5][rng.int(0, 2)];
+      const n = rng.int(2, 5);
+      return {
+        display: `${K(`\\sqrt[${n}]{${base}}`)} = %%BLANK%%`,
+        answer: K(`${base}^{\\frac{1}{${n}}}`),
+      };
+    } else {
+      const m = rng.int(2, 5), n = rng.int(2, 4);
+      return {
+        display: `${K(`(${[2,3,5][rng.int(0,2)]}^{${m}})^{\\frac{1}{${n}}}`)} = %%BLANK%%`,
+        answer: K(`${[2,3,5][0]}^{\\frac{${m}}{${n}}}`),
+      };
+    }
+  },
+
+  'H1-11': (rng) => {
+    // 로그 기본 계산: log_a(b) 성질
+    const type = rng.int(0, 3);
+    if (type === 0) {
+      // log_a(a^n) = n
+      const a = [2, 3, 5, 10][rng.int(0, 3)];
+      const n = rng.int(1, 5);
+      return {
+        display: `${K(`\\log_{${a}} ${a}^{${n}}`)} = %%BLANK%%`,
+        answer: String(n),
+      };
+    } else if (type === 1) {
+      // log_a(1) = 0
+      const a = [2, 3, 5, 10][rng.int(0, 3)];
+      return {
+        display: `${K(`\\log_{${a}} 1`)} = %%BLANK%%`,
+        answer: '0',
+      };
+    } else if (type === 2) {
+      // log_a(M) + log_a(N) = log_a(MN)
+      const a = [2, 3][rng.int(0, 1)];
+      const m = rng.int(1, 4), n = rng.int(1, 4);
+      return {
+        display: `${K(`\\log_{${a}} ${m} + \\log_{${a}} ${n}`)} = %%BLANK%%`,
+        answer: K(`\\log_{${a}} ${m * n}`),
+      };
+    } else {
+      // log_a(M) − log_a(N) = log_a(M/N)
+      const a = [2, 3][rng.int(0, 1)];
+      const n = rng.int(2, 5);
+      const m = n * rng.int(2, 4);
+      return {
+        display: `${K(`\\log_{${a}} ${m} - \\log_{${a}} ${n}`)} = %%BLANK%%`,
+        answer: K(`\\log_{${a}} ${m / n}`),
+      };
+    }
+  },
+
+  'H1-12': (rng) => {
+    // 로그 방정식: log_a(x) = b → x = a^b; log_a(f(x)) = log_a(g(x)) → f(x) = g(x)
+    const type = rng.int(0, 1);
+    if (type === 0) {
+      // log_a(x) = b
+      const a = [2, 3, 5][rng.int(0, 2)];
+      const b = rng.int(1, 4);
+      const x = Math.pow(a, b);
+      return {
+        display: `${K(`\\log_{${a}} x = ${b}`)},&nbsp; x = %%BLANK%%`,
+        answer: String(x),
+      };
+    } else {
+      // log_a(x+b) = log_a(c) → x+b = c
+      const a = [2, 3, 5][rng.int(0, 2)];
+      const c = rng.int(2, 16);
+      const b = rng.int(1, c - 1);
+      const x = c - b;
+      return {
+        display: `${K(`\\log_{${a}}(x + ${b}) = \\log_{${a}} ${c}`)},&nbsp; x = %%BLANK%%`,
+        answer: String(x),
+      };
+    }
+  },
+
 };
 
 // ==================== GENERATE SHEET ====================

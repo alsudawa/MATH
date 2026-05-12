@@ -131,6 +131,23 @@ export const GRADE_DATA: GradeGroup[] = [
       { id: '09', name: '완전제곱식 변형', perPage: 8 },
     ],
   },
+  {
+    code: 'H1', label: '고1', fullLabel: '고등학교 1학년', color: '#4527A0',
+    chapters: [
+      { id: '01', name: '다항식 전개 (고차)', perPage: 8 },
+      { id: '02', name: '다항식 인수분해 (고차)', perPage: 8 },
+      { id: '03', name: '나머지 정리', perPage: 8 },
+      { id: '04', name: '복소수 사칙연산', perPage: 10 },
+      { id: '05', name: '이차방정식 (판별식)', perPage: 8 },
+      { id: '06', name: '이차방정식 (근의 변환)', perPage: 8 },
+      { id: '07', name: '연립이차방정식', perPage: 6 },
+      { id: '08', name: '이차부등식', perPage: 8 },
+      { id: '09', name: '절댓값 부등식', perPage: 8 },
+      { id: '10', name: '지수법칙 (실수 지수)', perPage: 10 },
+      { id: '11', name: '로그 기본 계산', perPage: 10 },
+      { id: '12', name: '로그 방정식', perPage: 8 },
+    ],
+  },
 ];
 
 // ==================== WID ====================

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { Sheet } from '../App';
 import { GradeGroup, Chapter, buildAnswerURL } from '../data';
 import { renderDisplay, renderWithAnswer } from '../utils';
@@ -17,6 +17,9 @@ interface Props {
   sheetCount: number;
 }
 
+type TimerMode = 'up' | 'down';
+const PRESET_SECONDS = [180, 300, 600] as const; // 3분, 5분, 10분
+
 export default function PreviewSection({
   sheets, currentSheet, onNavigate,
   showAnswers, onToggleAnswers,
@@ -25,6 +28,63 @@ export default function PreviewSection({
   const qrRef = useRef<HTMLDivElement>(null);
   const sheet = sheets[currentSheet];
 
+  // ===== 타이머 =====
+  const [timerMode, setTimerMode] = useState<TimerMode>('up');
+  const [timerPreset, setTimerPreset] = useState<number>(300);
+  const [timerSeconds, setTimerSeconds] = useState<number>(0);
+  const [timerRunning, setTimerRunning] = useState(false);
+  const [timerFinished, setTimerFinished] = useState(false);
+  const [showTimerPanel, setShowTimerPanel] = useState(false);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const stopTimer = useCallback(() => {
+    if (intervalRef.current) clearInterval(intervalRef.current);
+    intervalRef.current = null;
+    setTimerRunning(false);
+  }, []);
+
+  const resetTimer = useCallback(() => {
+    stopTimer();
+    setTimerFinished(false);
+    setTimerSeconds(timerMode === 'down' ? timerPreset : 0);
+  }, [stopTimer, timerMode, timerPreset]);
+
+  useEffect(() => {
+    setTimerSeconds(timerMode === 'down' ? timerPreset : 0);
+    setTimerFinished(false);
+    stopTimer();
+  }, [timerMode, timerPreset, stopTimer]);
+
+  useEffect(() => {
+    if (!timerRunning) return;
+    intervalRef.current = setInterval(() => {
+      setTimerSeconds(prev => {
+        if (timerMode === 'down') {
+          if (prev <= 1) {
+            stopTimer();
+            setTimerFinished(true);
+            return 0;
+          }
+          return prev - 1;
+        }
+        return prev + 1;
+      });
+    }, 1000);
+    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
+  }, [timerRunning, timerMode, stopTimer]);
+
+  const toggleTimer = () => {
+    if (timerFinished) { resetTimer(); return; }
+    if (timerRunning) { stopTimer(); } else { setTimerRunning(true); }
+  };
+
+  const formatTime = (s: number) => {
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+  };
+
+  // ===== QR =====
   useEffect(() => {
     if (!qrRef.current) return;
     qrRef.current.innerHTML = '';
@@ -36,6 +96,12 @@ export default function PreviewSection({
   }, [sheet.wid]);
 
   const gridCls = `grid gap-0 ${cols === 2 ? 'grid-cols-2' : cols === 3 ? 'grid-cols-3' : 'grid-cols-4'}`;
+
+  const timerColor = timerFinished
+    ? '#ef4444'
+    : timerRunning
+      ? grade.color
+      : '#94a3b8';
 
   return (
     <section className="flex flex-col gap-4">
@@ -64,6 +130,36 @@ export default function PreviewSection({
           </button>
         </div>
 
+        {/* 타이머 */}
+        <div className="flex items-center gap-1.5 flex-shrink-0">
+          <button
+            onClick={toggleTimer}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border-2 font-bold text-sm tabular-nums transition-all"
+            style={timerRunning || timerFinished
+              ? { borderColor: timerColor, color: timerColor, background: `color-mix(in srgb, ${timerColor} 8%, white)` }
+              : { borderColor: '#e2e8f0', color: '#64748b', background: '#fff' }}
+          >
+            <span>{timerFinished ? '⏰' : timerRunning ? '⏸' : '▶'}</span>
+            <span>{formatTime(timerSeconds)}</span>
+          </button>
+          <button
+            onClick={() => setShowTimerPanel(v => !v)}
+            title="타이머 설정"
+            className="w-7 h-7 rounded-lg border-2 border-slate-200 bg-white flex items-center justify-center text-slate-400 hover:border-slate-300 transition-all text-xs"
+          >
+            ⚙
+          </button>
+          {timerRunning || timerSeconds !== (timerMode === 'down' ? timerPreset : 0) ? (
+            <button
+              onClick={resetTimer}
+              title="초기화"
+              className="w-7 h-7 rounded-lg border-2 border-slate-200 bg-white flex items-center justify-center text-slate-400 hover:border-slate-300 transition-all text-xs"
+            >
+              ↺
+            </button>
+          ) : null}
+        </div>
+
         <div className="flex-1" />
 
         {/* 액션 */}
@@ -83,6 +179,59 @@ export default function PreviewSection({
           </button>
         </div>
       </div>
+
+      {/* 타이머 설정 패널 */}
+      {showTimerPanel && (
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 px-5 py-4 flex flex-wrap items-center gap-4">
+          <span className="text-sm font-bold text-slate-600">타이머 설정</span>
+          <div className="flex gap-1">
+            {(['up', 'down'] as TimerMode[]).map(m => (
+              <button
+                key={m}
+                onClick={() => setTimerMode(m)}
+                className="px-3 py-1 rounded-lg text-sm font-bold border-2 transition-all"
+                style={timerMode === m
+                  ? { background: grade.color, borderColor: grade.color, color: '#fff' }
+                  : { background: '#fff', borderColor: '#e2e8f0', color: '#475569' }}
+              >
+                {m === 'up' ? '카운트업' : '카운트다운'}
+              </button>
+            ))}
+          </div>
+          {timerMode === 'down' && (
+            <div className="flex gap-1">
+              {PRESET_SECONDS.map(s => (
+                <button
+                  key={s}
+                  onClick={() => setTimerPreset(s)}
+                  className="px-3 py-1 rounded-lg text-sm font-bold border-2 transition-all"
+                  style={timerPreset === s
+                    ? { background: grade.color, borderColor: grade.color, color: '#fff' }
+                    : { background: '#fff', borderColor: '#e2e8f0', color: '#475569' }}
+                >
+                  {s / 60}분
+                </button>
+              ))}
+            </div>
+          )}
+          <button
+            onClick={() => setShowTimerPanel(false)}
+            className="ml-auto text-slate-400 hover:text-slate-600 text-sm"
+          >
+            닫기
+          </button>
+        </div>
+      )}
+
+      {/* 타이머 종료 알림 */}
+      {timerFinished && (
+        <div
+          className="rounded-2xl px-5 py-3 text-white font-bold text-center text-sm animate-pulse"
+          style={{ background: '#ef4444' }}
+        >
+          시간 종료! 펜을 내려놓으세요.
+        </div>
+      )}
 
       {/* 문제 카드 */}
       <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">

@@ -81,4 +81,11 @@
     overflow-wrap: break-word;
   }
   .print-num { color: #aaa; font-size: 0.75em; margin-right: 3pt; }
+
+  .print-score-box {
+    display: inline-block;
+    min-width: 14mm;
+    border-bottom: 1pt solid #333;
+    vertical-align: bottom;
+  }
 }

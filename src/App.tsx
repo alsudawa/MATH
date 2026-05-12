@@ -6,7 +6,7 @@ import Header from './components/Header';
 import GradeSelector from './components/GradeSelector';
 import ChapterSelector from './components/ChapterSelector';
 import PreviewSection from './components/PreviewSection';
-import PrintArea from './components/PrintArea';
+import PrintArea, { PrintOptions } from './components/PrintArea';
 import AnswersPage from './components/AnswersPage';
 
 export interface Sheet {
@@ -24,6 +24,12 @@ export default function App() {
   const [currentSheet, setCurrentSheet] = useState(0);
   const [showAnswers, setShowAnswers] = useState(false);
   const [answersMode, setAnswersMode] = useState(false);
+  const [printOptions, setPrintOptions] = useState<PrintOptions>({
+    title: '수학 연산 연습',
+    showNameDate: true,
+    showScore: true,
+    showClassInfo: false,
+  });
 
   const grade = GRADE_DATA.find(g => g.code === gradeCode) ?? GRADE_DATA[0];
   const chapter = grade.chapters[chapIdx] ?? grade.chapters[0];
@@ -132,7 +138,7 @@ export default function App() {
     return (
       <div className="min-h-screen bg-slate-50">
         <AnswersPage sheets={sheets} grade={grade} chapter={chapter} />
-        <PrintArea sheets={sheets} grade={grade} chapter={chapter} cols={cols} />
+        <PrintArea sheets={sheets} grade={grade} chapter={chapter} cols={cols} printOptions={printOptions} />
       </div>
     );
   }
@@ -170,6 +176,11 @@ export default function App() {
               <StepLabel num={4} text="몇 장 출력할까요?" color={grade.color} />
               <SheetCountControl count={sheetCount} onChange={handleChangeCount} color={grade.color} />
             </section>
+
+            <section className="flex flex-col gap-5">
+              <StepLabel num={5} text="인쇄 설정" color={grade.color} />
+              <PrintOptionsControl options={printOptions} onChange={setPrintOptions} color={grade.color} />
+            </section>
           </div>
 
           {/* 오른쪽: 프리뷰 (wide 화면에서 sticky) */}
@@ -192,7 +203,7 @@ export default function App() {
       </main>
 
       {sheets.length > 0 && (
-        <PrintArea sheets={sheets} grade={grade} chapter={chapter} cols={cols} />
+        <PrintArea sheets={sheets} grade={grade} chapter={chapter} cols={cols} printOptions={printOptions} />
       )}
     </div>
   );
@@ -243,6 +254,48 @@ function DifficultySelector({ difficulty, onChange, color }: { difficulty: 1 | 2
           {labels[d]}
         </button>
       ))}
+    </div>
+  );
+}
+
+function PrintOptionsControl({ options, onChange, color }: {
+  options: PrintOptions;
+  onChange: (o: PrintOptions) => void;
+  color: string;
+}) {
+  const toggle = (key: keyof Omit<PrintOptions, 'title'>) =>
+    onChange({ ...options, [key]: !options[key] });
+  const toggles: { key: keyof Omit<PrintOptions, 'title'>; label: string }[] = [
+    { key: 'showNameDate', label: '이름/날짜 칸' },
+    { key: 'showClassInfo', label: '반/번호 칸' },
+    { key: 'showScore', label: '점수 칸' },
+  ];
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-2 bg-white border-2 border-slate-200 rounded-xl px-3 py-2 shadow-sm">
+        <span className="text-sm text-slate-500 flex-shrink-0">제목</span>
+        <input
+          type="text"
+          value={options.title}
+          onChange={e => onChange({ ...options, title: e.target.value })}
+          placeholder="수학 연산 연습"
+          className="flex-1 text-sm font-bold text-slate-700 bg-transparent focus:outline-none"
+        />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {toggles.map(({ key, label }) => (
+          <button
+            key={key}
+            onClick={() => toggle(key)}
+            className="px-3 py-1.5 rounded-xl text-sm font-bold border-2 transition-all"
+            style={options[key]
+              ? { background: color, borderColor: color, color: '#fff' }
+              : { background: '#fff', borderColor: '#e2e8f0', color: '#94a3b8' }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
