@@ -101,6 +101,10 @@ export default function App() {
     generate(gradeCode, chapIdx, sheetCount, { difficulty: d });
   }, [gradeCode, chapIdx, sheetCount, generate]);
 
+  const handleRegenerate = useCallback(() => {
+    generate(gradeCode, chapIdx, sheetCount, { difficulty }, true);
+  }, [gradeCode, chapIdx, sheetCount, difficulty, generate]);
+
   const handleWidNavigate = useCallback((wid: string): boolean => {
     const parsed = parseWid(wid);
     if (!parsed) return false;
@@ -139,7 +143,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <Header gradeColor={grade.color} onWidNavigate={handleWidNavigate} />
+      <Header gradeColor={grade.color} onWidNavigate={handleWidNavigate} currentWid={sheets[currentSheet]?.wid} />
 
       <main className="max-w-7xl mx-auto px-4 py-10">
         <div className="flex flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-8 lg:items-start">
@@ -170,6 +174,20 @@ export default function App() {
               <StepLabel num={4} text="몇 장 출력할까요?" color={grade.color} />
               <SheetCountControl count={sheetCount} onChange={handleChangeCount} color={grade.color} />
             </section>
+
+            <button
+              onClick={handleRegenerate}
+              className="group flex items-center justify-center gap-2.5 px-6 py-4 rounded-2xl text-white font-black text-base
+                transition-all duration-200 hover:-translate-y-1 hover:shadow-xl active:translate-y-0 shadow-lg"
+              style={{
+                background: grade.color,
+                boxShadow: `0 4px 20px color-mix(in srgb, ${grade.color} 40%, transparent)`,
+              }}
+            >
+              <span className="text-lg">✨</span>
+              <span>새 문제 만들기</span>
+              <span className="transition-transform group-hover:translate-x-1 opacity-80">→</span>
+            </button>
           </div>
 
           {/* 오른쪽: 프리뷰 (wide 화면에서 sticky) */}

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Sheet } from '../App';
 import { GradeGroup, Chapter, buildAnswerURL } from '../data';
 import { renderDisplay, renderWithAnswer } from '../utils';
+import Timer from './Timer';
 
 declare const QRCode: new (el: HTMLElement, opts: object) => void;
 
@@ -65,6 +66,9 @@ export default function PreviewSection({
         </div>
 
         <div className="flex-1" />
+
+        {/* 타이머 */}
+        <Timer color={grade.color} />
 
         {/* 액션 */}
         <div className="flex gap-2 flex-shrink-0">
