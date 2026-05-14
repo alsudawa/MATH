@@ -20,6 +20,7 @@ export default function App() {
   const [chapIdx, setChapIdx] = useState(0);
   const [sheetCount, setSheetCount] = useState(1);
   const [difficulty, setDifficulty] = useState<1 | 2 | 3>(2);
+  const [problemCount, setProblemCount] = useState(20);
   const [sheets, setSheets] = useState<Sheet[]>([]);
   const [currentSheet, setCurrentSheet] = useState(0);
   const [showAnswers, setShowAnswers] = useState(false);
@@ -28,16 +29,17 @@ export default function App() {
   const grade = GRADE_DATA.find(g => g.code === gradeCode) ?? GRADE_DATA[0];
   const chapter = grade.chapters[chapIdx] ?? grade.chapters[0];
 
-  // 문제 생성 (explicit params → stale closure 없음)
-  const generate = useCallback((gCode: string, chIdx: number, count: number, opts?: GeneratorOptions, scroll = false) => {
+  // 문제 생성 — explicit params로 stale closure 방지
+  const generate = useCallback((gCode: string, chIdx: number, count: number, opts?: GeneratorOptions, scroll = false, perPage?: number) => {
     const g = GRADE_DATA.find(x => x.code === gCode) ?? GRADE_DATA[0];
     const ch = g.chapters[chIdx] ?? g.chapters[0];
+    const effectivePerPage = perPage ?? ch.perPage;
     const baseSeed = newSeed();
     const allSeeds = [baseSeed, ...deriveSeeds(baseSeed, count - 1)];
     const newSheets = allSeeds.map(seed => ({
       wid: buildWid(gCode, ch.id, seed),
       seed,
-      problems: generateProblems(gCode, ch.id, seed, ch.perPage, opts),
+      problems: generateProblems(gCode, ch.id, seed, effectivePerPage, opts),
     }));
     setSheets(newSheets);
     setCurrentSheet(0);
@@ -72,6 +74,7 @@ export default function App() {
       setChapIdx(parsed.chapIdx);
       setSheetCount(n);
       setSheets(newSheets);
+      setProblemCount(ch.perPage);
       setAnswersMode(isAnswers);
     } else {
       generate('E2', 0, 1);
@@ -80,26 +83,41 @@ export default function App() {
   }, []);
 
   const handleSelectGrade = useCallback((code: string) => {
+    const g = GRADE_DATA.find(x => x.code === code) ?? GRADE_DATA[0];
+    const newPerPage = g.chapters[0]?.perPage ?? 20;
+    setProblemCount(newPerPage);
     setGradeCode(code);
     setChapIdx(0);
-    generate(code, 0, sheetCount, { difficulty });
+    generate(code, 0, sheetCount, { difficulty }, false, newPerPage);
   }, [sheetCount, difficulty, generate]);
 
   const handleSelectChapter = useCallback((idx: number) => {
+    const g = GRADE_DATA.find(x => x.code === gradeCode) ?? GRADE_DATA[0];
+    const newPerPage = g.chapters[idx]?.perPage ?? 20;
+    setProblemCount(newPerPage);
     setChapIdx(idx);
-    generate(gradeCode, idx, sheetCount, { difficulty });
+    generate(gradeCode, idx, sheetCount, { difficulty }, false, newPerPage);
   }, [gradeCode, sheetCount, difficulty, generate]);
 
   const handleChangeCount = useCallback((n: number) => {
     const clamped = Math.max(1, Math.min(35, n));
     setSheetCount(clamped);
-    generate(gradeCode, chapIdx, clamped, { difficulty });
-  }, [gradeCode, chapIdx, difficulty, generate]);
+    generate(gradeCode, chapIdx, clamped, { difficulty }, false, problemCount);
+  }, [gradeCode, chapIdx, difficulty, problemCount, generate]);
 
   const handleChangeDifficulty = useCallback((d: 1 | 2 | 3) => {
     setDifficulty(d);
-    generate(gradeCode, chapIdx, sheetCount, { difficulty: d });
-  }, [gradeCode, chapIdx, sheetCount, generate]);
+    generate(gradeCode, chapIdx, sheetCount, { difficulty: d }, false, problemCount);
+  }, [gradeCode, chapIdx, sheetCount, problemCount, generate]);
+
+  const handleChangeProblemCount = useCallback((n: number) => {
+    setProblemCount(n);
+    generate(gradeCode, chapIdx, sheetCount, { difficulty }, false, n);
+  }, [gradeCode, chapIdx, sheetCount, difficulty, generate]);
+
+  const handleRegenerate = useCallback(() => {
+    generate(gradeCode, chapIdx, sheetCount, { difficulty }, false, problemCount);
+  }, [gradeCode, chapIdx, sheetCount, difficulty, problemCount, generate]);
 
   const handleWidNavigate = useCallback((wid: string): boolean => {
     const parsed = parseWid(wid);
@@ -119,6 +137,7 @@ export default function App() {
     setCurrentSheet(0);
     setShowAnswers(false);
     setAnswersMode(false);
+    setProblemCount(ch.perPage);
     history.replaceState(null, '', buildURL(newSheet.wid, 1));
     setTimeout(() => {
       document.getElementById('preview-section')?.scrollIntoView({ behavior: 'smooth' });
@@ -126,7 +145,7 @@ export default function App() {
     return true;
   }, []);
 
-  const cols = colsForPerPage(chapter.perPage);
+  const cols = colsForPerPage(problemCount);
 
   if (answersMode && sheets.length > 0) {
     return (
@@ -167,7 +186,12 @@ export default function App() {
             </section>
 
             <section className="flex flex-col gap-5">
-              <StepLabel num={4} text="몇 장 출력할까요?" color={grade.color} />
+              <StepLabel num={4} text="문제 수를 선택하세요" color={grade.color} />
+              <ProblemCountControl count={problemCount} onChange={handleChangeProblemCount} color={grade.color} />
+            </section>
+
+            <section className="flex flex-col gap-5">
+              <StepLabel num={5} text="몇 장 출력할까요?" color={grade.color} />
               <SheetCountControl count={sheetCount} onChange={handleChangeCount} color={grade.color} />
             </section>
           </div>
@@ -185,6 +209,7 @@ export default function App() {
                 chapter={chapter}
                 cols={cols}
                 sheetCount={sheetCount}
+                onRegenerate={handleRegenerate}
               />
             </div>
           )}
@@ -222,6 +247,27 @@ function SheetCountControl({ count, onChange }: { count: number; onChange: (n: n
       {count > 1 && (
         <span className="text-sm text-slate-400">{count}장이 한 세트로 생성됩니다</span>
       )}
+    </div>
+  );
+}
+
+function ProblemCountControl({ count, onChange, color }: { count: number; onChange: (n: number) => void; color: string }) {
+  const options = [8, 12, 16, 20, 24] as const;
+  return (
+    <div className="flex gap-2 flex-wrap">
+      {options.map(n => (
+        <button
+          key={n}
+          onClick={() => onChange(n)}
+          className="px-4 py-2 rounded-xl font-bold text-sm border-2 transition-all"
+          style={count === n
+            ? { background: color, borderColor: color, color: '#fff' }
+            : { background: '#fff', borderColor: '#e2e8f0', color: '#475569' }
+          }
+        >
+          {n}문제
+        </button>
+      ))}
     </div>
   );
 }

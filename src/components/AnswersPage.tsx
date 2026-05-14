@@ -9,8 +9,8 @@ interface Props {
 }
 
 export default function AnswersPage({ sheets, grade, chapter }: Props) {
-  // answers page: max 2 cols on mobile, up to perPage-based cols on wider screens
-  const cols = colsForPerPage(chapter.perPage);
+  const actualPerPage = sheets[0]?.problems.length ?? chapter.perPage;
+  const cols = colsForPerPage(actualPerPage);
   const gridCls = cols === 2
     ? 'grid grid-cols-1 sm:grid-cols-2'
     : cols === 3

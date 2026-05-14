@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Sheet } from '../App';
 import { GradeGroup, Chapter, buildAnswerURL } from '../data';
 import { renderDisplay, renderWithAnswer } from '../utils';
@@ -15,12 +15,13 @@ interface Props {
   chapter: Chapter;
   cols: number;
   sheetCount: number;
+  onRegenerate: () => void;
 }
 
 export default function PreviewSection({
   sheets, currentSheet, onNavigate,
   showAnswers, onToggleAnswers,
-  grade, chapter, cols, sheetCount,
+  grade, chapter, cols, sheetCount, onRegenerate,
 }: Props) {
   const qrRef = useRef<HTMLDivElement>(null);
   const sheet = sheets[currentSheet];
@@ -35,10 +36,55 @@ export default function PreviewSection({
     });
   }, [sheet.wid]);
 
+  // 링크 복사
+  const [copied, setCopied] = useState(false);
+  const handleCopyURL = () => {
+    navigator.clipboard.writeText(location.href).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  // 스톱워치 타이머
+  const [timerSeconds, setTimerSeconds] = useState(0);
+  const [timerRunning, setTimerRunning] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // 새 문제 세트가 생성되면 타이머 초기화
+  const firstWid = sheets[0]?.wid;
+  useEffect(() => {
+    setTimerSeconds(0);
+    setTimerRunning(false);
+  }, [firstWid]);
+
+  useEffect(() => {
+    if (timerRunning) {
+      timerRef.current = setInterval(() => {
+        setTimerSeconds(s => s + 1);
+      }, 1000);
+    } else {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+    }
+    return () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, [timerRunning]);
+
+  const formatTime = (s: number) => {
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return `${m.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`;
+  };
+
   const gridCls = `grid gap-0 ${cols === 2 ? 'grid-cols-2' : cols === 3 ? 'grid-cols-3' : 'grid-cols-4'}`;
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="flex flex-col gap-3">
       {/* 툴바 */}
       <div className="bg-white rounded-2xl shadow-sm border border-slate-100 px-5 py-3 flex items-center gap-3 flex-wrap">
         {/* 페이지 내비 */}
@@ -66,8 +112,26 @@ export default function PreviewSection({
 
         <div className="flex-1" />
 
-        {/* 액션 */}
-        <div className="flex gap-2 flex-shrink-0">
+        {/* 액션 버튼들 */}
+        <div className="flex gap-2 flex-shrink-0 flex-wrap">
+          <button
+            onClick={onRegenerate}
+            title="같은 설정으로 새 문제 생성"
+            className="px-3 py-1.5 rounded-lg border-2 border-slate-200 bg-white text-slate-600 font-bold text-sm hover:border-slate-300 hover:bg-slate-50 transition-all"
+          >
+            🔄 새 문제
+          </button>
+          <button
+            onClick={handleCopyURL}
+            title="현재 문제지 링크 복사"
+            className="px-3 py-1.5 rounded-lg border-2 font-bold text-sm transition-all"
+            style={copied
+              ? { borderColor: grade.color, color: grade.color, background: `color-mix(in srgb, ${grade.color} 8%, white)` }
+              : { borderColor: '#e2e8f0', color: '#475569', background: '#fff' }
+            }
+          >
+            {copied ? '✓ 복사됨' : '🔗 링크'}
+          </button>
           <button
             onClick={onToggleAnswers}
             className="px-3 py-1.5 rounded-lg border-2 border-slate-200 bg-white text-slate-600 font-bold text-sm hover:border-slate-300 transition-all"
@@ -82,6 +146,39 @@ export default function PreviewSection({
             🖨️ 인쇄
           </button>
         </div>
+      </div>
+
+      {/* 타이머 바 */}
+      <div className="bg-white rounded-xl shadow-sm border border-slate-100 px-4 py-2.5 flex items-center gap-3">
+        <span className="text-base">⏱</span>
+        <span className="font-mono font-bold text-lg text-slate-700 tabular-nums min-w-[52px]">
+          {formatTime(timerSeconds)}
+        </span>
+        <button
+          onClick={() => setTimerRunning(r => !r)}
+          className="px-3 py-1 rounded-lg border-2 font-bold text-xs transition-all"
+          style={timerRunning
+            ? { borderColor: grade.color, color: grade.color, background: `color-mix(in srgb, ${grade.color} 8%, white)` }
+            : { borderColor: '#e2e8f0', color: '#64748b', background: '#fff' }
+          }
+        >
+          {timerRunning ? '⏸ 일시정지' : '▶ 시작'}
+        </button>
+        <button
+          onClick={() => { setTimerSeconds(0); setTimerRunning(false); }}
+          disabled={timerSeconds === 0 && !timerRunning}
+          className="px-3 py-1 rounded-lg border-2 border-slate-200 bg-white text-slate-400 font-bold text-xs hover:border-slate-300 transition-all disabled:opacity-30"
+        >
+          ↺ 초기화
+        </button>
+        <div className="flex-1" />
+        {timerSeconds > 0 && !timerRunning && (
+          <span className="text-xs text-slate-400 tabular-nums">
+            {Math.floor(timerSeconds / 60) > 0
+              ? `${Math.floor(timerSeconds / 60)}분 ${timerSeconds % 60}초`
+              : `${timerSeconds}초`} 소요
+          </span>
+        )}
       </div>
 
       {/* 문제 카드 */}
