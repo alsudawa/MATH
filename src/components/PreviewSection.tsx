@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Sheet } from '../App';
 import { GradeGroup, Chapter, buildAnswerURL } from '../data';
 import { renderDisplay, renderWithAnswer } from '../utils';
@@ -24,6 +24,34 @@ export default function PreviewSection({
 }: Props) {
   const qrRef = useRef<HTMLDivElement>(null);
   const sheet = sheets[currentSheet];
+
+  // ── 타이머 ──────────────────────────────────────────
+  const [timerElapsed, setTimerElapsed] = useState(0);
+  const [timerRunning, setTimerRunning] = useState(false);
+  const timerIntervalRef = useRef<number | null>(null);
+
+  // 시트가 바뀌면 타이머 리셋
+  useEffect(() => {
+    setTimerElapsed(0);
+    setTimerRunning(false);
+  }, [sheet.wid]);
+
+  useEffect(() => {
+    if (timerRunning) {
+      timerIntervalRef.current = window.setInterval(
+        () => setTimerElapsed(e => e + 1),
+        1000,
+      );
+    } else {
+      if (timerIntervalRef.current !== null) clearInterval(timerIntervalRef.current);
+    }
+    return () => { if (timerIntervalRef.current !== null) clearInterval(timerIntervalRef.current); };
+  }, [timerRunning]);
+
+  const mm = String(Math.floor(timerElapsed / 60)).padStart(2, '0');
+  const ss = String(timerElapsed % 60).padStart(2, '0');
+  const timerFmt = `${mm}:${ss}`;
+  // ────────────────────────────────────────────────────
 
   useEffect(() => {
     if (!qrRef.current) return;
@@ -61,6 +89,30 @@ export default function PreviewSection({
               hover:border-slate-400 transition-all disabled:opacity-30 disabled:cursor-not-allowed text-sm"
           >
             ▶
+          </button>
+        </div>
+
+        {/* 타이머 */}
+        <div className="flex items-center gap-1 bg-slate-50 rounded-lg px-2.5 py-1.5 flex-shrink-0">
+          <span
+            className="font-mono font-bold text-sm tabular-nums w-[42px] text-center transition-colors"
+            style={timerRunning ? { color: grade.color } : { color: '#94a3b8' }}
+          >
+            {timerFmt}
+          </span>
+          <button
+            onClick={() => setTimerRunning(r => !r)}
+            className="w-6 h-6 rounded flex items-center justify-center text-[11px] hover:bg-slate-200 transition-colors text-slate-500"
+            title={timerRunning ? '일시정지' : '시작'}
+          >
+            {timerRunning ? '⏸' : '▶'}
+          </button>
+          <button
+            onClick={() => { setTimerRunning(false); setTimerElapsed(0); }}
+            className="w-6 h-6 rounded flex items-center justify-center text-sm hover:bg-slate-200 transition-colors text-slate-400"
+            title="리셋"
+          >
+            ↺
           </button>
         </div>
 

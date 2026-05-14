@@ -8,6 +8,7 @@ import ChapterSelector from './components/ChapterSelector';
 import PreviewSection from './components/PreviewSection';
 import PrintArea from './components/PrintArea';
 import AnswersPage from './components/AnswersPage';
+import { useRecentSheets, RecentEntry } from './hooks/useRecentSheets';
 
 export interface Sheet {
   wid: string;
@@ -25,10 +26,11 @@ export default function App() {
   const [showAnswers, setShowAnswers] = useState(false);
   const [answersMode, setAnswersMode] = useState(false);
 
+  const { entries: recentEntries, save: saveRecent, remove: removeRecent } = useRecentSheets();
+
   const grade = GRADE_DATA.find(g => g.code === gradeCode) ?? GRADE_DATA[0];
   const chapter = grade.chapters[chapIdx] ?? grade.chapters[0];
 
-  // 문제 생성 (explicit params → stale closure 없음)
   const generate = useCallback((gCode: string, chIdx: number, count: number, opts?: GeneratorOptions, scroll = false) => {
     const g = GRADE_DATA.find(x => x.code === gCode) ?? GRADE_DATA[0];
     const ch = g.chapters[chIdx] ?? g.chapters[0];
@@ -43,12 +45,13 @@ export default function App() {
     setCurrentSheet(0);
     setShowAnswers(false);
     history.replaceState(null, '', buildURL(newSheets[0].wid, count));
+    saveRecent({ wid: newSheets[0].wid, gradeLabel: g.fullLabel, chapName: ch.name, ts: Date.now() });
     if (scroll) {
       setTimeout(() => {
         document.getElementById('preview-section')?.scrollIntoView({ behavior: 'smooth' });
       }, 50);
     }
-  }, []);
+  }, [saveRecent]);
 
   // 초기 로드: URL WID 복원 or 기본값으로 자동 생성
   useEffect(() => {
@@ -170,6 +173,25 @@ export default function App() {
               <StepLabel num={4} text="몇 장 출력할까요?" color={grade.color} />
               <SheetCountControl count={sheetCount} onChange={handleChangeCount} color={grade.color} />
             </section>
+
+            {/* 새 문제 생성 버튼 */}
+            <button
+              onClick={() => generate(gradeCode, chapIdx, sheetCount, { difficulty }, true)}
+              className="w-full py-3.5 rounded-2xl text-white font-black text-base shadow-md hover:opacity-90 transition-all active:scale-[0.98] flex items-center justify-center gap-2"
+              style={{ background: grade.color }}
+            >
+              <span style={{ fontSize: '1.1em' }}>↻</span> 새 문제 생성
+            </button>
+
+            {/* 최근 문제지 */}
+            {recentEntries.length > 0 && (
+              <RecentSheets
+                entries={recentEntries}
+                onSelect={handleWidNavigate}
+                onRemove={removeRecent}
+                color={grade.color}
+              />
+            )}
           </div>
 
           {/* 오른쪽: 프리뷰 (wide 화면에서 sticky) */}
@@ -260,4 +282,63 @@ function StepLabel({ num, text, color }: { num: number; text: string; color: str
       <span className="flex-1 h-px bg-slate-200" />
     </div>
   );
+}
+
+function RecentSheets({
+  entries, onSelect, onRemove, color,
+}: {
+  entries: RecentEntry[];
+  onSelect: (wid: string) => boolean;
+  onRemove: (wid: string) => void;
+  color: string;
+}) {
+  return (
+    <section className="flex flex-col gap-3">
+      <div className="flex items-center gap-3">
+        <span className="text-base font-black text-slate-500">최근 문제지</span>
+        <span className="flex-1 h-px bg-slate-200" />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        {entries.map(e => (
+          <div
+            key={e.wid}
+            className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2 group hover:border-slate-300 transition-all"
+          >
+            <button
+              onClick={() => onSelect(e.wid)}
+              className="flex-1 flex flex-col items-start text-left min-w-0"
+            >
+              <span className="text-xs text-slate-500 truncate w-full">{e.gradeLabel} · {e.chapName}</span>
+              <span
+                className="font-mono text-xs font-bold tracking-widest mt-0.5"
+                style={{ color }}
+              >
+                {e.wid}
+              </span>
+            </button>
+            <span className="text-[11px] text-slate-300 flex-shrink-0">
+              {formatRelativeTime(e.ts)}
+            </span>
+            <button
+              onClick={() => onRemove(e.wid)}
+              className="w-5 h-5 rounded flex items-center justify-center text-slate-300 hover:text-slate-500 hover:bg-slate-100 transition-colors flex-shrink-0 opacity-0 group-hover:opacity-100"
+              title="삭제"
+            >
+              ×
+            </button>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function formatRelativeTime(ts: number): string {
+  const diff = Date.now() - ts;
+  const min = Math.floor(diff / 60000);
+  if (min < 1) return '방금';
+  if (min < 60) return `${min}분 전`;
+  const hr = Math.floor(min / 60);
+  if (hr < 24) return `${hr}시간 전`;
+  return `${Math.floor(hr / 24)}일 전`;
 }
