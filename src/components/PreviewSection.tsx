@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Sheet } from '../App';
-import { GradeGroup, Chapter, buildAnswerURL } from '../data';
+import { GradeGroup, Chapter, buildAnswerURL, buildURL } from '../data';
 import { renderDisplay, renderWithAnswer } from '../utils';
+import QuizMode from './QuizMode';
 
 declare const QRCode: new (el: HTMLElement, opts: object) => void;
 
@@ -24,6 +25,8 @@ export default function PreviewSection({
 }: Props) {
   const qrRef = useRef<HTMLDivElement>(null);
   const sheet = sheets[currentSheet];
+  const [copied, setCopied] = useState(false);
+  const [quizMode, setQuizMode] = useState(false);
 
   useEffect(() => {
     if (!qrRef.current) return;
@@ -35,7 +38,28 @@ export default function PreviewSection({
     });
   }, [sheet.wid]);
 
+  // 퀴즈 모드로 전환할 때 현재 시트 기준으로 초기화
+  useEffect(() => { setQuizMode(false); }, [sheet.wid]);
+
+  const handleCopyLink = async () => {
+    await navigator.clipboard.writeText(buildURL(sheet.wid, sheetCount));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
   const gridCls = `grid gap-0 ${cols === 2 ? 'grid-cols-2' : cols === 3 ? 'grid-cols-3' : 'grid-cols-4'}`;
+
+  if (quizMode) {
+    return (
+      <QuizMode
+        sheet={sheet}
+        grade={grade}
+        chapter={chapter}
+        cols={cols}
+        onExit={() => setQuizMode(false)}
+      />
+    );
+  }
 
   return (
     <section className="flex flex-col gap-4">
@@ -67,7 +91,20 @@ export default function PreviewSection({
         <div className="flex-1" />
 
         {/* 액션 */}
-        <div className="flex gap-2 flex-shrink-0">
+        <div className="flex gap-2 flex-shrink-0 flex-wrap">
+          <button
+            onClick={handleCopyLink}
+            className="px-3 py-1.5 rounded-lg border-2 border-slate-200 bg-white text-slate-600 font-bold text-sm hover:border-slate-300 transition-all"
+          >
+            {copied ? '✓ 복사됨' : '링크 복사'}
+          </button>
+          <button
+            onClick={() => setQuizMode(true)}
+            className="px-3 py-1.5 rounded-lg border-2 font-bold text-sm transition-all"
+            style={{ borderColor: grade.color, color: grade.color, background: '#fff' }}
+          >
+            퀴즈 모드
+          </button>
           <button
             onClick={onToggleAnswers}
             className="px-3 py-1.5 rounded-lg border-2 border-slate-200 bg-white text-slate-600 font-bold text-sm hover:border-slate-300 transition-all"

@@ -24,6 +24,7 @@ export default function App() {
   const [currentSheet, setCurrentSheet] = useState(0);
   const [showAnswers, setShowAnswers] = useState(false);
   const [answersMode, setAnswersMode] = useState(false);
+  const [studentName, setStudentName] = useState('');
 
   const grade = GRADE_DATA.find(g => g.code === gradeCode) ?? GRADE_DATA[0];
   const chapter = grade.chapters[chapIdx] ?? grade.chapters[0];
@@ -132,7 +133,7 @@ export default function App() {
     return (
       <div className="min-h-screen bg-slate-50">
         <AnswersPage sheets={sheets} grade={grade} chapter={chapter} />
-        <PrintArea sheets={sheets} grade={grade} chapter={chapter} cols={cols} />
+        <PrintArea sheets={sheets} grade={grade} chapter={chapter} cols={cols} studentName={studentName} />
       </div>
     );
   }
@@ -170,6 +171,11 @@ export default function App() {
               <StepLabel num={4} text="몇 장 출력할까요?" color={grade.color} />
               <SheetCountControl count={sheetCount} onChange={handleChangeCount} color={grade.color} />
             </section>
+
+            <section className="flex flex-col gap-5">
+              <StepLabel num={5} text="학생 이름 (선택)" color={grade.color} />
+              <StudentNameInput name={studentName} onChange={setStudentName} color={grade.color} />
+            </section>
           </div>
 
           {/* 오른쪽: 프리뷰 (wide 화면에서 sticky) */}
@@ -192,7 +198,7 @@ export default function App() {
       </main>
 
       {sheets.length > 0 && (
-        <PrintArea sheets={sheets} grade={grade} chapter={chapter} cols={cols} />
+        <PrintArea sheets={sheets} grade={grade} chapter={chapter} cols={cols} studentName={studentName} />
       )}
     </div>
   );
@@ -243,6 +249,24 @@ function DifficultySelector({ difficulty, onChange, color }: { difficulty: 1 | 2
           {labels[d]}
         </button>
       ))}
+    </div>
+  );
+}
+
+function StudentNameInput({ name, onChange, color }: { name: string; onChange: (v: string) => void; color: string }) {
+  return (
+    <div className="flex items-center gap-3">
+      <div className="flex items-center bg-white border-2 border-slate-200 rounded-xl px-4 py-2 shadow-sm gap-2 flex-1 max-w-xs">
+        <span className="text-slate-400 text-sm flex-shrink-0">✏️</span>
+        <input
+          type="text"
+          value={name}
+          onChange={e => onChange(e.target.value)}
+          placeholder="이름 입력 (인쇄 시 자동 기입)"
+          className="outline-none text-sm text-slate-700 bg-transparent w-full placeholder:text-slate-300"
+          style={{ caretColor: color }}
+        />
+      </div>
     </div>
   );
 }

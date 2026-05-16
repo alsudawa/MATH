@@ -91,6 +91,20 @@ export function kSqrt(n: number, coef = 1): string {
   return K(`${prefix}\\sqrt{${n}}`);
 }
 
+// ==================== QUIZ HELPERS ====================
+
+export function isHtmlAnswer(answer: string): boolean {
+  return answer.includes('<');
+}
+
+export function normalizeForCompare(s: string): string {
+  return s.trim().replace(/\s+/g, '').replace(/−/g, '-');
+}
+
+export function countBlanks(display: string): number {
+  return (display.match(/%%BLANK%%/g) || []).length;
+}
+
 // ==================== BLANK RENDER ====================
 
 export function renderDisplay(display: string, forPrint: boolean): string {

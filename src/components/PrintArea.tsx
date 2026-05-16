@@ -10,9 +10,10 @@ interface Props {
   grade: GradeGroup;
   chapter: Chapter;
   cols: number;
+  studentName?: string;
 }
 
-export default function PrintArea({ sheets, grade, chapter, cols }: Props) {
+export default function PrintArea({ sheets, grade, chapter, cols, studentName }: Props) {
   useEffect(() => {
     sheets.forEach((sheet, si) => {
       const url = buildAnswerURL(sheet.wid, 1);
@@ -32,7 +33,9 @@ export default function PrintArea({ sheets, grade, chapter, cols }: Props) {
             <div className="print-header-left">
               <h2>수학 연산 연습</h2>
               <p>{grade.fullLabel} · {chapter.name}</p>
-              <p className="print-info-line">날짜: _________________&nbsp;&nbsp; 이름: _________________</p>
+              <p className="print-info-line">
+                날짜: _________________&nbsp;&nbsp; 이름: {studentName ? <strong>{studentName}</strong> : '_________________'}
+              </p>
             </div>
             <div className="print-qr-block">
               <div id={`pqr-${si}`} />
